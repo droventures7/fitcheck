@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fitcheck: see if your app fits on Cloudflare</title>
+<meta name="description" content="A free, open-source Claude Code skill. Run /fitcheck in your project and get a plain-English report on what moves to Cloudflare, what needs changes, and the step-by-step plan to go live. Read-only by default.">
+<meta property="og:title" content="fitcheck">
+<meta property="og:description" content="See if your app fits on Cloudflare, and get the plan to move it.">
+<meta property="og:url" content="https://runfitcheck.dev">
+<meta name="theme-color" content="#0c0e0d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c0e0d'/><path d='M8 17l5 5 11-12' stroke='%238be3b0' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root {
+    --bg: #0c0e0d;
+    --panel: #131614;
+    --line: #232825;
+    --text: #e7ebe8;
+    --muted: #8c958f;
+    --accent: #8be3b0;
+    --warn: #f2c36b;
+    --keep: #7fb2ff;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--sans); }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { color: #b5f0cd; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; font-family: var(--mono); font-size: 14px; }
+  .logo { color: var(--text); text-decoration: none; font-weight: 600; letter-spacing: -0.01em; }
+  .logo span { color: var(--accent); }
+  .top nav a { color: var(--muted); text-decoration: none; margin-left: 20px; }
+  .top nav a:hover { color: var(--text); }
+
+  .hero { padding: 72px 0 56px; }
+  .eyebrow { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: 0.04em; text-transform: lowercase; margin: 0 0 18px; }
+  h1 { font-size: clamp(36px, 6vw, 58px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 20px; font-weight: 700; }
+  .lede { font-size: 19px; color: #c2c9c4; max-width: 620px; margin: 0 0 36px; }
+
+  .install { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: 640px; }
+  .install-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .install pre { margin: 0; padding: 16px 18px; font: 15px/1.75 var(--mono); overflow-x: auto; color: var(--text); }
+  .install pre .p { color: var(--muted); user-select: none; }
+  .copy { font: 12px var(--mono); background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .copy:hover { border-color: var(--accent); color: var(--accent); }
+  .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .after { font-size: 14px; color: var(--muted); margin: 14px 0 0; font-family: var(--mono); }
+  .after code { color: var(--text); }
+
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 620px; }
+
+  .report { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .report .bar { padding: 10px 14px; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
+  .report .body { padding: 22px 22px 8px; font-size: 15px; }
+  .report h3 { font-size: 20px; margin: 0 0 6px; }
+  .report h4 { font-size: 15px; margin: 22px 0 8px; font-family: var(--mono); color: var(--muted); font-weight: 500; }
+  .report p { margin: 0 0 14px; color: #c9d0cb; }
+  .tbl { overflow-x: auto; margin-bottom: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 12px var(--mono); color: var(--muted); font-weight: 500; }
+  td code, .report code { font: 13px var(--mono); color: #d6ddd8; background: #1b1f1d; padding: 1px 5px; border-radius: 4px; }
+  .report ol { padding-left: 20px; color: #c9d0cb; margin: 0 0 14px; }
+  .report ol li { margin-bottom: 4px; }
+  .fade { position: relative; }
+  .fade::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: linear-gradient(transparent, var(--panel)); pointer-events: none; }
+  .more { padding: 12px 22px 18px; font: 14px var(--mono); }
+
+  .labels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .label { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .label .ico { font-size: 24px; line-height: 1; }
+  .label h3 { font-size: 17px; margin: 12px 0 6px; }
+  .label p { margin: 0; font-size: 15px; color: #b9c1bb; }
+  .label .eg { margin-top: 12px; font: 12px/1.6 var(--mono); color: var(--muted); }
+  .label.ok { border-top: 2px solid var(--accent); }
+  .label.warn { border-top: 2px solid var(--warn); }
+  .label.keep { border-top: 2px solid var(--keep); }
+
+  .safe { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 28px; margin: 0; padding: 0; list-style: none; }
+  .safe li { padding-left: 22px; position: relative; color: #c9d0cb; font-size: 15px; }
+  .safe li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-family: var(--mono); }
+
+  blockquote { margin: 0 0 22px; padding: 4px 0 4px 18px; border-left: 2px solid var(--accent); color: #d3d9d5; font-size: 18px; }
+  blockquote cite { display: block; font: 13px var(--mono); color: var(--muted); font-style: normal; margin-top: 6px; }
+
+  .gh { display: inline-flex; align-items: center; gap: 10px; font: 15px var(--mono); color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+  .gh:hover { border-color: var(--accent); color: var(--accent); }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 720px) {
+    .labels, .safe { grid-template-columns: 1fr; }
+    .hero { padding: 48px 0 40px; }
+    .top nav a:not(.gh-link) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="/">fit<span>check</span></a>
+    <nav>
+      <a href="#report">example</a>
+      <a href="#labels">labels</a>
+      <a class="gh-link" href="https://github.com/droventures7/fitcheck">github</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <p class="eyebrow">a free, open-source claude code skill</p>
+      <h1>See if your app fits on Cloudflare, and get the plan to move it.</h1>
+      <p class="lede">Run <code style="font-family:var(--mono);color:var(--text)">/fitcheck</code> in your project. It reads your code, maps each piece to its Cloudflare equivalent, flags what will break, and writes a plain-English go-live plan. It doesn't deploy or touch DNS unless you say yes.</p>
+
+      <div class="install">
+        <div class="install-head">
+          <span>in claude code</span>
+          <button class="copy" type="button" data-copy="install">copy</button>
+        </div>
+<pre id="install"><span class="p">&gt; </span>/plugin marketplace add droventures7/fitcheck
+<span class="p">&gt; </span>/plugin install fitcheck@fitcheck</pre>
+      </div>
+      <p class="after">then, in your project: <code>/fitcheck:fitcheck</code> &nbsp;·&nbsp; <a href="https://github.com/droventures7/fitcheck#install">other ways to install</a></p>
+    </div>
+
+    <section id="report">
+      <h2>What you get</h2>
+      <p class="sub">A <code style="font-family:var(--mono)">FIT-CHECK.md</code> in your project root, plus a draft <code style="font-family:var(--mono)">wrangler.fitcheck.jsonc</code> that never overwrites your real config. This is from a real run on a Next.js + Supabase app hosted on Vercel.</p>
+      <div class="report">
+        <div class="bar">FIT-CHECK.md</div>
+        <div class="body fade">
+          <h3>Verdict: Fits with changes</h3>
+          <p>A Next.js 15 notes app on Vercel. Supabase and Resend stay where they are. The app moves to Workers through vinext, Cloudflare's recommended way to run Next.js, which is still in beta. Most of the work is small. The biggest job is the upload route, because it uses <code>sharp</code>, which can't run on Workers.</p>
+          <div class="tbl"><table>
+            <thead><tr><th></th><th>part of your app</th><th>on cloudflare</th><th>what to know</th></tr></thead>
+            <tbody>
+              <tr><td>⚠️</td><td>Next.js 15 App Router</td><td>Workers via vinext (beta)</td><td>Run <code>npx vinext check</code> first. Small to set up.</td></tr>
+              <tr><td>✅</td><td>Supabase session <code>middleware.ts</code></td><td>vinext middleware</td><td>Supported. Supabase calls go over HTTPS.</td></tr>
+              <tr><td>⚠️</td><td><code>sharp</code> resize on upload</td><td>Replace</td><td>Native module. Medium.</td></tr>
+              <tr><td>⚠️</td><td>Vercel Cron (daily digest)</td><td>Cron Triggers</td><td>Workers don't read <code>vercel.json</code>. Small to medium.</td></tr>
+              <tr><td>🟦</td><td>Supabase Postgres + Auth</td><td>Keep Supabase</td><td>Moving would mean migrating your users. Add the new URLs to Supabase's redirect list.</td></tr>
+              <tr><td>🟦</td><td>Resend email</td><td>Keep Resend</td><td>It's an HTTPS API. Keep your email DNS records when you move.</td></tr>
+            </tbody>
+          </table></div>
+          <h4>## go-live plan</h4>
+          <ol>
+            <li><strong>Check compatibility</strong> (Claude): <code>npx vinext check</code></li>
+            <li><strong>Install Wrangler in the project</strong> (Claude, changes <code>package.json</code>)</li>
+            <li><strong>Log in to Cloudflare</strong> (You, opens a browser)</li>
+            <li><strong>Fix the blockers</strong> (Claude, one at a time)</li>
+            <li><strong>Deploy to a <code>*.workers.dev</code> test URL</strong>, then move the domain</li>
+          </ol>
+        </div>
+        <div class="more"><a href="https://github.com/droventures7/fitcheck/blob/main/examples/sample-report.md">read the full sample report →</a></div>
+      </div>
+    </section>
+
+    <section id="labels">
+      <h2>Three labels, no hype</h2>
+      <p class="sub">Every part of your app gets exactly one. When fitcheck can't confirm something works, it says so.</p>
+      <div class="labels">
+        <div class="label ok">
+          <div class="ico">✅</div>
+          <h3>Moves cleanly</h3>
+          <p>Supported today, with config and env vars only.</p>
+          <div class="eg">static pages · API routes · cron jobs</div>
+        </div>
+        <div class="label warn">
+          <div class="ico">⚠️</div>
+          <h3>Needs changes</h3>
+          <p>What to change, which file, and roughly how long: small, medium or large.</p>
+          <div class="eg">native modules · disk writes · long jobs</div>
+        </div>
+        <div class="label keep">
+          <div class="ico">🟦</div>
+          <h3>Keep where it is</h3>
+          <p>It works fine where it lives. Connect to it from Cloudflare instead of moving data.</p>
+          <div class="eg">Supabase · Clerk · Stripe · your Postgres</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>You stay in control</h2>
+      <p class="sub">Most people we talked to don't want an AI tool making changes to their infrastructure without asking. So fitcheck reads first and asks before every change.</p>
+      <ul class="safe">
+        <li>Read-only scan. Writes only <code style="font-family:var(--mono)">FIT-CHECK.md</code> and a draft config.</li>
+        <li>Reads env var names, never values.</li>
+        <li>Checks current Cloudflare docs and links them, instead of guessing.</li>
+        <li>No pricing claims. Links to pricing pages instead.</li>
+        <li>Offers the next step. Deploys, DNS and edits need your yes, one step at a time.</li>
+        <li>Includes a rollback plan with every go-live plan.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Built from conversations with developers</h2>
+      <p class="sub">Before writing any code, I talked to 8 developers and founders, mostly building with AI tools. Most host on Vercel or Netlify and use Cloudflare only for DNS. They described the dashboard as "a million options," DNS moves as slow and painful, and the last step (auth, backend, publishing) as where AI-built apps get stuck.</p>
+      <blockquote>
+        A skill that analyzes my current architecture and deploy setup, tells me how it could migrate to Cloudflare, and offers to do it for me.
+        <cite>— a founder I interviewed</cite>
+      </blockquote>
+      <p><a href="https://dustinohalloran.xyz/developers">Read the conversations →</a></p>
+    </section>
+
+    <section>
+      <h2>Open source</h2>
+      <p class="sub">MIT licensed. Read the skill, open an issue, or send a PR.</p>
+      <a class="gh" href="https://github.com/droventures7/fitcheck">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        droventures7/fitcheck
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <p>fitcheck is not affiliated with or endorsed by Cloudflare.</p>
+    <p>Built by <a href="https://dustinohalloran.xyz">Dustin O'Halloran</a>.</p>
+  </footer>
+</div>
+<script>
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(btn.getAttribute("data-copy"));
+      var text = el.innerText.replace(/^> /gm, "").trim();
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = "copied";
+        setTimeout(function () { btn.textContent = "copy"; }, 1600);
+      });
+    });
+  });
+</script>
+</body>
+</html>

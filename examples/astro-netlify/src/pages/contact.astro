@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Contact">
+  <!-- Netlify Forms: Netlify detects this form at build time and stores submissions. -->
+  <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="contact" />
+    <p hidden><input name="bot-field" /></p>
+    <input name="email" type="email" required />
+    <textarea name="message" required></textarea>
+    <button type="submit">Send</button>
+  </form>
+
+  <!-- Newsletter signup goes to a Netlify Function -->
+  <form method="POST" action="/.netlify/functions/subscribe">
+    <input name="email" type="email" required />
+    <button type="submit">Subscribe</button>
+  </form>
+</Base>

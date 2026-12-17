@@ -1,0 +1,14 @@
+{
+  "name": "fitcheck",
+  "displayName": "fitcheck",
+  "version": "0.1.0",
+  "description": "See if your app fits on Cloudflare, and get the plan to move it. Read-only scan, plain-English report, step-by-step go-live plan.",
+  "author": {
+    "name": "Dustin O'Halloran",
+    "url": "https://dustinohalloran.xyz"
+  },
+  "homepage": "https://runfitcheck.dev",
+  "repository": "https://github.com/droventures7/fitcheck",
+  "license": "MIT",
+  "keywords": ["cloudflare", "workers", "migration", "vercel", "netlify", "deploy"]
+}

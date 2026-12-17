@@ -1,0 +1,12 @@
+app = "orders-api"
+primary_region = "iad"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  min_machines_running = 1
+
+[mounts]
+  source = "uploads"
+  destination = "/app/uploads"

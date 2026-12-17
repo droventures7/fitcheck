@@ -1,0 +1,7 @@
+---
+import Base from "../../layouts/Base.astro";
+const posts = await Astro.glob("./*.md");
+---
+<Base title="Blog">
+  <ul>{posts.map((p) => <li><a href={p.url}>{p.frontmatter.title}</a></li>)}</ul>
+</Base>

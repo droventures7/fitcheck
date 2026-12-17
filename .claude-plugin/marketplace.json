@@ -1,0 +1,15 @@
+{
+  "name": "fitcheck",
+  "description": "fitcheck: see if your app fits on Cloudflare, and get the plan to move it.",
+  "owner": {
+    "name": "Dustin O'Halloran",
+    "url": "https://dustinohalloran.xyz"
+  },
+  "plugins": [
+    {
+      "name": "fitcheck",
+      "source": "./",
+      "description": "Read-only scan of your project that writes FIT-CHECK.md: what moves to Cloudflare cleanly, what needs changes, what to keep where it is, and the go-live plan."
+    }
+  ]
+}

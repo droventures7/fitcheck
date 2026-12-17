@@ -1,0 +1,17 @@
+// runfitcheck.dev: a static landing page on Cloudflare Workers (static assets only, no Worker code).
+// Docs: https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "runfitcheck",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash"
+  },
+  // Custom domains. The zone (runfitcheck.dev) must be active in the same Cloudflare account.
+  // https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+  "routes": [
+    { "pattern": "runfitcheck.dev", "custom_domain": true },
+    { "pattern": "www.runfitcheck.dev", "custom_domain": true }
+  ]
+}
