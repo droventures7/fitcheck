@@ -1,4 +1,4 @@
-// runfitcheck.dev stack picker. Client-side only: nothing you pick leaves the browser.
+// runfitcheck.dev: stack picker (runs in the browser) + repo scan (calls /api/scan, then renders with the same engine).
 import { evaluate, toMarkdown } from "/engine.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -11,6 +11,7 @@ const OPTIONAL_HINT = { host: "optional", database: "optional", auth: "optional"
 
 let rules;
 let sel = {};
+let scan = null; // last repo scan result: { repo, selection, evidence, signals, notes, envNames, unknown }
 
 function readHash() {
   const m = location.hash.match(/^#s=([^&]*)/);
@@ -45,7 +46,7 @@ function renderPicker() {
       </div>`
       )
       .join("") +
-    `<div class="picker-foot"><span>rules v${escapeHtml(rules.version)} · nothing leaves your browser</span><button type="button" class="linkbtn" id="reset">reset</button></div>`;
+    `<div class="picker-foot"><span>rules v${escapeHtml(rules.version)} · picking runs in your browser</span><button type="button" class="linkbtn" id="reset">reset</button></div>`;
 
   el.addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
@@ -59,9 +60,77 @@ function renderPicker() {
     }
     if (e.target.id === "reset") {
       sel = {};
-      el.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+      scan = null;
+      setStatus("");
+      syncChips();
       writeHash();
       renderReport();
+    }
+  });
+}
+
+function syncChips() {
+  document.querySelectorAll("#picker .chip").forEach((c) => c.setAttribute("aria-pressed", String(sel[c.dataset.dim] === c.dataset.opt)));
+}
+
+function setStatus(msg, kind = "") {
+  const el = $("#scan-status");
+  el.className = "scan-status" + (kind ? " " + kind : "");
+  el.textContent = msg;
+}
+
+// Evidence only applies where the picker still matches what the scan found.
+function scanOpts() {
+  if (!scan) return {};
+  const evidence = {};
+  for (const [dim, opt] of Object.entries(scan.selection)) if (sel[dim] === opt) evidence[dim] = scan.evidence[dim];
+  return { evidence, signals: scan.signals };
+}
+
+function scanEdited() {
+  if (!scan) return false;
+  const dims = new Set([...Object.keys(scan.selection), ...Object.keys(sel)].filter((d) => d !== "registrar"));
+  return [...dims].some((d) => scan.selection[d] !== sel[d]);
+}
+
+function setupScan() {
+  const form = $("#scan");
+  const input = $("#repo-input");
+  const btn = $("#scan-btn");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const repo = input.value.trim();
+    if (!repo) return setStatus("Paste a GitHub repo URL, like github.com/owner/repo.", "err");
+    btn.disabled = true;
+    btn.textContent = "Scanning…";
+    setStatus("Reading files from GitHub…");
+    try {
+      const res = await fetch(`/api/scan?repo=${encodeURIComponent(repo)}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.error) {
+        setStatus((data && data.error && data.error.message) || "Couldn't scan that repo. Try again, or pick your stack below.", "err");
+        return;
+      }
+      scan = data;
+      const registrar = sel.registrar;
+      sel = { ...data.selection };
+      if (registrar) sel.registrar = registrar;
+      syncChips();
+      writeHash();
+      renderReport();
+      const name = `${data.repo.owner}/${data.repo.repo}`;
+      setStatus(
+        data.unknown
+          ? `Scanned ${name}, but couldn't tell the framework. Pick it below.`
+          : `Scanned ${name}. Check the picks below, add your registrar, and adjust anything we got wrong.`,
+        data.unknown ? "err" : "ok"
+      );
+      $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch {
+      setStatus("Network error. Check your connection, or pick your stack below.", "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Scan";
     }
   });
 }
@@ -73,10 +142,12 @@ function verdictClass(id) {
 function renderReport() {
   const out = $("#result");
   if (!sel.framework) {
-    out.innerHTML = `<div class="empty">Pick a framework to see your fit report. Add more of your stack to make it more specific.</div>`;
+    out.innerHTML = scan && scan.unknown
+      ? `<div class="empty">We scanned <b>${escapeHtml(scan.repo.owner)}/${escapeHtml(scan.repo.repo)}</b> but couldn't tell the framework from its files. Pick it above, or run the /fitcheck skill in the repo for a code-level check.</div>`
+      : `<div class="empty">Scan a repo or pick a framework to see your fit report. Add more of your stack to make it more specific.</div>`;
     return;
   }
-  const r = evaluate(rules, sel);
+  const r = evaluate(rules, sel, scanOpts());
   const L = rules.labels;
 
   const rows = r.rows
@@ -85,7 +156,7 @@ function renderReport() {
         <td class="lbl" title="${escapeHtml(row.labelName)}">${row.emoji}</td>
         <td><div class="part">${rich(row.part)}</div><div class="why">${escapeHtml(row.choice)}</div></td>
         <td><div class="tgt">${rich(row.target)}${row.effort ? `<span class="effort">${escapeHtml(row.effort)}</span>` : ""}</div></td>
-        <td><div class="why">${rich(row.notes)}</div><div class="docs">${docLinks(row.docs)}</div></td>
+        <td><div class="why">${rich(row.notes)}</div>${row.evidence ? `<div class="ev">found: ${row.evidence.map(escapeHtml).join(" · ")}</div>` : ""}<div class="docs">${docLinks(row.docs)}</div></td>
       </tr>`
     )
     .join("");
@@ -127,6 +198,7 @@ function renderReport() {
           <button type="button" class="btn primary" id="dl-md">Download FIT-CHECK.md</button>
         </span>
       </div>
+      ${scan ? `<div class="scanned"><span>scanned <b>${escapeHtml(scan.repo.owner)}/${escapeHtml(scan.repo.repo)}</b> @ ${escapeHtml(scan.repo.sha.slice(0, 7))}</span>${scan.repo.cached ? "<span>cached</span>" : ""}${scanEdited() ? '<span class="edited">edited in the picker</span>' : ""}</div>` : ""}
       <div class="rep-body">
         <div class="verdict">
           <h3 class="${verdictClass(r.verdict.id)}">${escapeHtml(r.verdict.name)}</h3>
@@ -144,6 +216,9 @@ function renderReport() {
         ${blockers}
         ${notes ? `<h4>Also check</h4>${notes}` : ""}
 
+        ${scan && scan.notes && scan.notes.length ? `<h4>About this scan</h4>${scan.notes.map((n) => `<p class="note">${rich(n)}</p>`).join("")}` : ""}
+        ${scan && scan.envNames && scan.envNames.length ? `<h4>Environment variables (names only)</h4><p class="why" style="font-size:14px;color:#aab3ad;margin:0 0 8px">From your example env file. Set secrets with <code>npx wrangler secret put NAME</code>; public values go in <code>vars</code>.</p><div class="envs">${scan.envNames.map((n) => `<code>${escapeHtml(n)}</code>`).join("")}</div>` : ""}
+
         <h4>Go-live checklist</h4>
         <ol class="checklist">${steps}</ol>
         ${!sel.registrar ? `<p class="note">Pick your domain registrar above to add the DNS steps for it.</p>` : ""}
@@ -157,7 +232,15 @@ function renderReport() {
 
   out.querySelectorAll(".checklist input").forEach((cb) => cb.addEventListener("change", () => cb.closest("li").classList.toggle("done", cb.checked)));
 
-  const md = () => toMarkdown(rules, r, { source: "the stack picker at runfitcheck.dev" });
+  const md = () => {
+    let text = toMarkdown(rules, r, scan
+      ? { title: `${scan.repo.owner}/${scan.repo.repo}`, source: `a scan of github.com/${scan.repo.owner}/${scan.repo.repo} at \`${scan.repo.sha.slice(0, 7)}\`${scanEdited() ? ", edited in the stack picker" : ""}` }
+      : { source: "the stack picker at runfitcheck.dev" });
+    if (scan && scan.envNames && scan.envNames.length) {
+      text = text.replace("## Go-live plan", `## Environment variables\n\nNames from your example env file (never values):\n\n${scan.envNames.map((n) => "- `" + n + "`").join("\n")}\n\n## Go-live plan`);
+    }
+    return text;
+  };
   $("#copy-md").addEventListener("click", async (e) => {
     await navigator.clipboard.writeText(md());
     e.target.textContent = "Copied";
@@ -187,4 +270,5 @@ document.querySelectorAll("[data-copy]").forEach((btn) =>
 rules = await (await fetch("/rules.json")).json();
 sel = readHash();
 renderPicker();
+setupScan();
 renderReport();

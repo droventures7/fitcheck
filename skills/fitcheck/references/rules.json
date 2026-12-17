@@ -287,6 +287,10 @@
     "full-setup-trouble": {
       "title": "Full setup troubleshooting",
       "url": "https://developers.cloudflare.com/dns/zone-setups/full-setup/troubleshooting/"
+    },
+    "browser-rendering": {
+      "title": "Browser Rendering",
+      "url": "https://developers.cloudflare.com/browser-rendering/"
     }
   },
   "dimensions": [
@@ -359,9 +363,6 @@
           "detect": {
             "deps": [
               "astro"
-            ],
-            "not_deps": [
-              "@astrojs/cloudflare"
             ],
             "static": true
           }
@@ -533,9 +534,29 @@
             "not_found_handling": "404-page"
           },
           "detect": {
-            "no_package_json": true,
+            "not_deps": [
+              "next",
+              "astro",
+              "vite",
+              "@sveltejs/kit",
+              "nuxt",
+              "react-router",
+              "@react-router/dev",
+              "@remix-run/react",
+              "express",
+              "hono",
+              "react",
+              "vue",
+              "svelte",
+              "@angular/core",
+              "gatsby",
+              "fastify",
+              "koa"
+            ],
             "files": [
-              "index.html"
+              "index.html",
+              "public/index.html",
+              "dist/index.html"
             ]
           }
         },
@@ -709,6 +730,27 @@
               "functions/_middleware.js"
             ],
             "wrangler_key": "pages_build_output_dir"
+          }
+        },
+        {
+          "id": "cf-workers",
+          "label": "Cloudflare Workers",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Cloudflare Workers project",
+            "target": "Already on Workers",
+            "notes": "You're already on Cloudflare Workers. The rest of this report covers what your app uses.",
+            "docs": [
+              "wrangler-config"
+            ]
+          },
+          "detect": {
+            "files": [
+              "wrangler.toml",
+              "wrangler.json",
+              "wrangler.jsonc"
+            ]
           }
         },
         {
@@ -1122,6 +1164,48 @@
           }
         },
         {
+          "id": "local-disk",
+          "label": "Local disk / volume",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Files saved to local disk",
+            "target": "R2",
+            "notes": "Workers have an in-memory file system: `/tmp` is writable but only lasts for one request. Anything that saves files to read later must go to R2 or your storage provider.",
+            "docs": [
+              "fs",
+              "r2"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Files saved to disk disappear",
+              "effort": "medium",
+              "what": "Uploaded or generated files are gone on the next request.",
+              "why": "Workers don't have a persistent disk. `/tmp` is per request and counts against memory.",
+              "fix": "Stream uploads straight to R2 (or your storage provider). Replace `multer({ dest })` with `request.formData()`.",
+              "docs": [
+                "fs",
+                "r2"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create an R2 bucket",
+              "cmd": "npx wrangler r2 bucket create my-files",
+              "detail": "Add the binding to `wrangler.jsonc`."
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "multer",
+              "formidable"
+            ]
+          }
+        },
+        {
           "id": "s3",
           "label": "S3",
           "row": {
@@ -1210,48 +1294,6 @@
           "detect": {
             "deps": [
               "@netlify/blobs"
-            ]
-          }
-        },
-        {
-          "id": "local-disk",
-          "label": "Local disk / volume",
-          "row": {
-            "label": "warn",
-            "effort": "medium",
-            "part": "Files saved to local disk",
-            "target": "R2",
-            "notes": "Workers have an in-memory file system: `/tmp` is writable but only lasts for one request. Anything that saves files to read later must go to R2 or your storage provider.",
-            "docs": [
-              "fs",
-              "r2"
-            ]
-          },
-          "blockers": [
-            {
-              "title": "Files saved to disk disappear",
-              "effort": "medium",
-              "what": "Uploaded or generated files are gone on the next request.",
-              "why": "Workers don't have a persistent disk. `/tmp` is per request and counts against memory.",
-              "fix": "Stream uploads straight to R2 (or your storage provider). Replace `multer({ dest })` with `request.formData()`.",
-              "docs": [
-                "fs",
-                "r2"
-              ]
-            }
-          ],
-          "steps": [
-            {
-              "who": "you",
-              "title": "Create an R2 bucket",
-              "cmd": "npx wrangler r2 bucket create my-files",
-              "detail": "Add the binding to `wrangler.jsonc`."
-            }
-          ],
-          "detect": {
-            "any_deps": [
-              "multer",
-              "formidable"
             ]
           }
         },
@@ -1427,11 +1469,9 @@
           ],
           "detect": {
             "any_deps": [
-              "puppeteer",
-              "playwright",
               "fluent-ffmpeg",
               "pdfkit",
-              "sharp"
+              "@ffmpeg-installer/ffmpeg"
             ]
           }
         }
@@ -1834,5 +1874,90 @@
       "rollbacks",
       "custom-domains"
     ]
-  }
+  },
+  "signals": [
+    {
+      "id": "native-modules",
+      "$comment": "Repo scan only: package.json dependencies that are compiled Node.js add-ons.",
+      "any_deps": [
+        "sharp",
+        "bcrypt",
+        "argon2",
+        "canvas",
+        "better-sqlite3",
+        "sqlite3",
+        "node-gyp",
+        "bufferutil",
+        "utf-8-validate",
+        "@node-rs/argon2",
+        "@node-rs/bcrypt"
+      ],
+      "row": {
+        "label": "warn",
+        "effort": "medium",
+        "part": "Native modules: {hits}",
+        "target": "Pure-JS / WASM alternatives, or a Cloudflare service",
+        "notes": "Workers can't load compiled Node.js add-ons. Swap each one: `sharp` → Cloudflare Images, `bcrypt` → `bcryptjs`, `better-sqlite3` → D1.",
+        "docs": [
+          "nodejs",
+          "images",
+          "d1"
+        ]
+      },
+      "blocker": {
+        "title": "Native modules won't load: {hits}",
+        "effort": "medium",
+        "what": "The build fails, or the import throws at runtime.",
+        "why": "Workers run JavaScript and WebAssembly, not compiled Node.js add-ons.",
+        "fix": "Replace each one with a pure-JS or WASM package or a Cloudflare service (Images for `sharp`, `bcryptjs` for `bcrypt`, D1 for SQLite).",
+        "docs": [
+          "nodejs",
+          "images"
+        ]
+      },
+      "covered_by": {
+        "auth:custom": [
+          "bcrypt",
+          "argon2",
+          "@node-rs/argon2",
+          "@node-rs/bcrypt"
+        ],
+        "database:sqlite-file": [
+          "better-sqlite3",
+          "sqlite3"
+        ]
+      }
+    },
+    {
+      "id": "headless-browser",
+      "$comment": "Repo scan only.",
+      "any_deps": [
+        "puppeteer",
+        "playwright",
+        "playwright-core",
+        "puppeteer-core"
+      ],
+      "row": {
+        "label": "warn",
+        "effort": "large",
+        "part": "Headless browser: {hits}",
+        "target": "Browser Rendering (verify it fits), or keep elsewhere",
+        "notes": "A bundled headless browser can't run inside a Worker. Cloudflare's Browser Rendering may cover the use case: check before moving.",
+        "docs": [
+          "browser-rendering",
+          "limits"
+        ]
+      },
+      "blocker": {
+        "title": "Headless browser can't run in a Worker: {hits}",
+        "effort": "large",
+        "what": "Screenshots, PDFs or scraping stop working.",
+        "why": "Workers can't launch a browser process.",
+        "fix": "Use Cloudflare Browser Rendering if it fits, or keep this part on a service that can run a browser.",
+        "docs": [
+          "browser-rendering"
+        ]
+      }
+    }
+  ]
 }

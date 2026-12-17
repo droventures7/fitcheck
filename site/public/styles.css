@@ -166,3 +166,25 @@
   .rep tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
   .rep td { border: 0; padding: 3px 0; }
 }
+
+/* ---------- repo scan ---------- */
+.scan { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.scan label { display: block; font: 600 13px var(--mono); text-transform: lowercase; margin-bottom: 10px; }
+.scan-row { display: flex; gap: 8px; }
+.scan input { flex: 1; min-width: 0; font: 14px var(--mono); color: var(--text); background: #0e100f; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.scan input:focus { outline: none; border-color: var(--accent); }
+.scan .btn { padding: 10px 16px; font-size: 13px; }
+.scan .btn[disabled] { opacity: .6; cursor: progress; }
+.scan-help { font: 12px/1.5 var(--mono); color: var(--muted); margin: 10px 0 0; }
+.scan-status { font: 13px var(--mono); margin: 8px 0 0; min-height: 0; }
+.scan-status:empty { display: none; }
+.scan-status.err { color: #ff9b7a; }
+.scan-status.ok { color: var(--accent); }
+.or { display: flex; align-items: center; gap: 12px; margin: 18px 0; font: 12px var(--mono); color: var(--muted); }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.scanned { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 12px 22px; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); background: #111412; }
+.scanned b { color: var(--text); font-weight: 600; }
+.scanned .edited { color: var(--warn); }
+.rep td .ev { font: 11px var(--mono); color: var(--muted); margin-top: 6px; }
+.envs { display: flex; flex-wrap: wrap; gap: 6px; }
+.envs code { font: 12px var(--mono); }

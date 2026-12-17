@@ -56,6 +56,28 @@ export function evaluate(rules, sel, opts = {}) {
     for (const s of opt.after || []) afterSteps.push(withDocs(rules, s));
   }
 
+  // Repo-scan signals (e.g. native modules found in package.json).
+  for (const sig of opts.signals || []) {
+    const def = (rules.signals || []).find((s) => s.id === sig.id);
+    if (!def) continue;
+    // Skip dependencies an option you picked already covers (e.g. bcrypt under "Custom auth").
+    const covered = Object.entries(def.covered_by || {})
+      .filter(([key]) => { const [d, o] = key.split(":"); return sel[d] === o; })
+      .flatMap(([, list]) => list);
+    const kept = sig.hits.filter((h) => !covered.includes(h));
+    if (!kept.length) continue;
+    const hits = kept.map((h) => "`" + h + "`").join(", ");
+    const fill = (s) => String(s).replace("{hits}", hits);
+    const label = rules.labels[def.row.label];
+    rows.push({
+      dimension: "signal:" + def.id, dimensionLabel: "Code", choice: "found in package.json",
+      label: def.row.label, emoji: label.emoji, labelName: label.name,
+      effort: def.row.effort, part: fill(def.row.part), target: def.row.target, notes: def.row.notes,
+      evidence: ["package.json"], docs: docList(rules, def.row.docs),
+    });
+    blockers.push(withDocs(rules, { ...def.blocker, title: fill(def.blocker.title) }));
+  }
+
   blockers.sort((a, b) => EFFORT_RANK[b.effort] - EFFORT_RANK[a.effort]);
 
   const notes = (rules.combos || [])
@@ -126,6 +148,62 @@ export function evaluate(rules, sel, opts = {}) {
     pricing: rules.docs.pricing,
     docsUsed: uniqueDocs([...rows.flatMap((r) => r.docs), ...blockers.flatMap((b) => b.docs), ...steps.flatMap((s) => s.docs || [])]),
   };
+}
+
+// Repo scan: map files found in a repo to a selection, using each option's `detect` hints.
+// repo = { hasPackageJson, deps: string[], files: string[] (paths relative to the app root), texts: { [path]: string } }
+// Returns { selection, evidence: { [dim]: string[] }, signals: [{ id, hits }] }. Registrar can't be detected.
+export function detect(rules, repo) {
+  const deps = new Set(repo.deps || []);
+  const files = new Set(repo.files || []);
+  const texts = repo.texts || {};
+  const dirHas = (dir) => [...files].some((f) => f.startsWith(dir.replace(/\/$/, "") + "/"));
+  const astroCfg = Object.keys(texts).find((k) => /^astro\.config\./.test(k));
+  const astroServer = astroCfg ? /output\s*:\s*['"](server|hybrid)['"]/.test(texts[astroCfg]) : false;
+  let vercelJson = null;
+  try { vercelJson = texts["vercel.json"] ? JSON.parse(texts["vercel.json"]) : null; } catch { vercelJson = null; }
+  const wranglerText = Object.entries(texts).filter(([k]) => /^wrangler\.(toml|json|jsonc)$/.test(k)).map(([, v]) => v).join("\n");
+
+  const selection = {};
+  const evidence = {};
+  for (const dim of rules.dimensions) {
+    if (dim.id === "registrar") continue;
+    for (const opt of dim.options) {
+      const d = opt.detect;
+      if (!d) continue;
+      const ev = [];
+      if (d.no_package_json && repo.hasPackageJson) continue;
+      if (d.deps) {
+        if (!d.deps.every((x) => deps.has(x))) continue;
+        d.deps.forEach((x) => ev.push(`package.json → ${x}`));
+      }
+      if (d.not_deps && d.not_deps.some((x) => deps.has(x))) continue;
+      if (d.static && astroServer) continue;
+      if (d.server && !astroServer) continue;
+      if (d.server) ev.push(`${astroCfg} → output: server`);
+      // "Any of" signals: at least one must match when any are given.
+      const anyHits = [];
+      (d.any_deps || []).forEach((x) => deps.has(x) && anyHits.push(`package.json → ${x}`));
+      (d.files || []).forEach((f) => files.has(f) && anyHits.push(f));
+      (d.dirs || []).forEach((f) => dirHas(f) && anyHits.push(f + "/"));
+      if (d.vercel_json_key && vercelJson && vercelJson[d.vercel_json_key]) anyHits.push(`vercel.json → ${d.vercel_json_key}`);
+      if (d.netlify_toml_has && texts["netlify.toml"] && texts["netlify.toml"].includes(d.netlify_toml_has)) anyHits.push(`netlify.toml → ${d.netlify_toml_has}`);
+      if (d.wrangler_key && wranglerText.includes(d.wrangler_key)) anyHits.push(`wrangler config → ${d.wrangler_key}`);
+      const needsAny = ["any_deps", "files", "dirs", "vercel_json_key", "netlify_toml_has", "wrangler_key"].some((k) => d[k]);
+      if (needsAny && !anyHits.length) continue;
+      if (!ev.length && !anyHits.length) continue;
+      selection[dim.id] = opt.id;
+      evidence[dim.id] = [...ev, ...anyHits];
+      break;
+    }
+  }
+
+  const signals = [];
+  for (const s of rules.signals || []) {
+    const hits = (s.any_deps || []).filter((x) => deps.has(x));
+    if (hits.length) signals.push({ id: s.id, hits });
+  }
+  return { selection, evidence, signals };
 }
 
 function uniqueDocs(docs) {

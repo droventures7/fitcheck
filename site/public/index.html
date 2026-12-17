@@ -29,10 +29,20 @@
     <div class="hero compact">
       <p class="eyebrow">free · open source · rules, not ai</p>
       <h1>See if your app fits on Cloudflare, and get the plan to move it.</h1>
-      <p class="lede">Pick your stack. You'll get what moves cleanly, what needs changes, what to keep where it is, and a go-live checklist with the DNS steps for your registrar. It all runs in your browser.</p>
+      <p class="lede">Scan a public GitHub repo or pick your stack. You'll get what moves cleanly, what needs changes, what to keep where it is, and a go-live checklist with the DNS steps for your registrar.</p>
     </div>
 
     <section class="tool" id="check" style="border-top:0">
+      <form class="scan" id="scan" autocomplete="off">
+        <label for="repo-input">Scan a public GitHub repo</label>
+        <div class="scan-row">
+          <input id="repo-input" name="repo" type="text" inputmode="url" spellcheck="false" placeholder="github.com/owner/repo" aria-describedby="scan-help">
+          <button class="btn primary" type="submit" id="scan-btn">Scan</button>
+        </div>
+        <p class="scan-help" id="scan-help">Reads package.json and config files from GitHub, then fills in the picker below. Results are cached by commit. We keep anonymous counts (framework, verdict), never repo names.</p>
+        <p class="scan-status" id="scan-status" role="status"></p>
+      </form>
+      <div class="or"><span>or pick your stack</span></div>
       <div class="picker" id="picker" aria-label="Your stack">
         <noscript><p class="empty">The stack picker needs JavaScript. The <a href="#skill">Claude Code skill</a> works without it.</p></noscript>
       </div>
