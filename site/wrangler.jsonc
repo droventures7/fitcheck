@@ -4,6 +4,12 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "runfitcheck",
   "compatibility_date": "2026-12-17",
+  // Copies skills/fitcheck/references/rules.json into public/ before dev, deploy and versions upload.
+  // https://developers.cloudflare.com/workers/wrangler/custom-builds/
+  "build": { "command": "node scripts/sync-rules.mjs" },
+  // Version (preview) URLs: https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": "./public",
     "html_handling": "auto-trailing-slash"

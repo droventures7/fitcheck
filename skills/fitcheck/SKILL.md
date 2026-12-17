@@ -59,7 +59,11 @@ Record each doc URL you relied on. Every row in the mapping table should link at
 
 ## Step 3: Map
 
-For each piece you found, pick the Cloudflare equivalent from [references/mapping.md](references/mapping.md) and give it exactly one label:
+**Start from the shared rules.** [references/rules.json](references/rules.json) is the single source of truth for labels, Cloudflare targets, effort, blockers, go-live steps and registrar DNS steps. The runfitcheck.dev stack picker uses the same file, so the skill and the site must agree. For each piece you found, find the matching option (its `detect` hints help) and use its `row.label`, `row.effort`, `row.target`, `blockers` and `docs` as your baseline. Use the registrar's `dns` steps and the `plan` order for the go-live plan.
+
+You may deviate from a rule only when the code or the current docs give you a concrete reason (for example: the rule says 🟦 for Supabase, but the code also connects with `pg`, so Hyperdrive wiring is needed). When you do, say so in the notes ("differs from the fitcheck rule because …"). If nothing in rules.json matches, use [references/mapping.md](references/mapping.md) and label it ⚠️ with effort "unknown" unless docs confirm otherwise.
+
+Every piece gets exactly one label:
 
 - ✅ **Moves cleanly** — confirmed supported, little or no code change (config and env vars only).
 - ⚠️ **Needs changes** — say what changes, where, and roughly how much work: **small** (under an hour, config or a few lines), **medium** (a few hours to a day, one module rewritten), **large** (multiple days, or an architectural change). Also use ⚠️ when you can't confirm support.

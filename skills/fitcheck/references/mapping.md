@@ -1,5 +1,7 @@
 # Mapping guide: what you found → Cloudflare
 
+> [rules.json](rules.json) is canonical for labels, targets, effort and steps, and is shared with runfitcheck.dev. This file is longer background for cases the rules don't cover. If the two disagree, rules.json wins; fix this file.
+
 Last checked against developers.cloudflare.com: **2026-12-17**. This is a starting point, not the source of truth. Before you use a row in a report, open the linked page and confirm it still says the same thing. Tip: most doc pages have a Markdown version at `<page-url>index.md` (e.g. `https://developers.cloudflare.com/workers/platform/limits/index.md`), which is cheaper to read.
 
 If a Cloudflare docs MCP server is connected, prefer it. Users can add it with:

@@ -1,0 +1,1838 @@
+{
+  "$comment": "fitcheck rules. Single source of truth for labels, targets, notes, blockers and go-live steps, used by the /fitcheck skill and by runfitcheck.dev (stack picker and repo scan). Rules only: no AI-generated verdicts. Every target links Cloudflare docs. Edit here, then run `node site/scripts/sync-rules.mjs` (wrangler runs it automatically on dev/deploy).",
+  "version": "2026-12-17",
+  "checked": "2026-12-17",
+  "labels": {
+    "ok": {
+      "emoji": "✅",
+      "name": "Moves cleanly",
+      "meaning": "Supported today, config and env vars only."
+    },
+    "warn": {
+      "emoji": "⚠️",
+      "name": "Needs changes",
+      "meaning": "Something has to change. Effort says roughly how much. Also used when support can't be confirmed."
+    },
+    "keep": {
+      "emoji": "🟦",
+      "name": "Keep where it is",
+      "meaning": "Fine where it lives. Connect to it from Cloudflare instead of moving data."
+    }
+  },
+  "effort": {
+    "small": "under an hour: config or a few lines",
+    "medium": "a few hours to a day: one module rewritten",
+    "large": "multiple days, or an architectural change",
+    "unknown": "fitcheck has no rule for this; look closer"
+  },
+  "verdicts": [
+    {
+      "id": "now",
+      "name": "Fits now",
+      "when": "Every part is ✅ or 🟦."
+    },
+    {
+      "id": "changes",
+      "name": "Fits with changes",
+      "when": "Some ⚠️, none large."
+    },
+    {
+      "id": "significant",
+      "name": "Fits with significant work",
+      "when": "At least one ⚠️ is large."
+    },
+    {
+      "id": "unknown",
+      "name": "Needs a closer look",
+      "when": "Something isn't covered by the rules. Run the /fitcheck skill in your repo for a code-level check."
+    }
+  ],
+  "docs": {
+    "limits": {
+      "title": "Workers limits",
+      "url": "https://developers.cloudflare.com/workers/platform/limits/"
+    },
+    "nodejs": {
+      "title": "Node.js compatibility",
+      "url": "https://developers.cloudflare.com/workers/runtime-apis/nodejs/"
+    },
+    "fs": {
+      "title": "node:fs on Workers",
+      "url": "https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/"
+    },
+    "static-assets": {
+      "title": "Static assets",
+      "url": "https://developers.cloudflare.com/workers/static-assets/"
+    },
+    "ssg": {
+      "title": "Static site generation",
+      "url": "https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/"
+    },
+    "spa": {
+      "title": "Single-page apps",
+      "url": "https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/"
+    },
+    "redirects": {
+      "title": "Redirects (static assets)",
+      "url": "https://developers.cloudflare.com/workers/static-assets/redirects/"
+    },
+    "headers": {
+      "title": "Headers (static assets)",
+      "url": "https://developers.cloudflare.com/workers/static-assets/headers/"
+    },
+    "migrations": {
+      "title": "Migration guides",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/"
+    },
+    "from-vercel": {
+      "title": "Migrate from Vercel",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/vercel-to-workers/"
+    },
+    "from-vercel-next": {
+      "title": "Migrate Next.js from Vercel (vinext)",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/vercel-to-workers/nextjs/"
+    },
+    "from-netlify": {
+      "title": "Migrate from Netlify",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/netlify-to-workers/"
+    },
+    "from-pages": {
+      "title": "Migrate from Pages to Workers",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/"
+    },
+    "nextjs": {
+      "title": "Next.js on Workers (vinext)",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/"
+    },
+    "vinext-compat": {
+      "title": "vinext compatibility",
+      "url": "https://vinext.dev/compatibility"
+    },
+    "astro": {
+      "title": "Astro on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/"
+    },
+    "react": {
+      "title": "React + Vite on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/react/"
+    },
+    "sveltekit": {
+      "title": "SvelteKit on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/sveltekit/"
+    },
+    "react-router": {
+      "title": "React Router on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/react-router/"
+    },
+    "nuxt": {
+      "title": "Nuxt on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/nuxt/"
+    },
+    "hono": {
+      "title": "Hono on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/hono/"
+    },
+    "express": {
+      "title": "Deploy an Express app",
+      "url": "https://developers.cloudflare.com/workers/tutorials/deploy-an-express-app/"
+    },
+    "frameworks": {
+      "title": "All framework guides",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/"
+    },
+    "containers": {
+      "title": "Containers",
+      "url": "https://developers.cloudflare.com/containers/"
+    },
+    "hyperdrive": {
+      "title": "Hyperdrive",
+      "url": "https://developers.cloudflare.com/hyperdrive/"
+    },
+    "hd-postgres": {
+      "title": "Hyperdrive: connect to Postgres",
+      "url": "https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/"
+    },
+    "hd-mysql": {
+      "title": "Hyperdrive: connect to MySQL",
+      "url": "https://developers.cloudflare.com/hyperdrive/examples/connect-to-mysql/"
+    },
+    "hd-supabase": {
+      "title": "Hyperdrive + Supabase",
+      "url": "https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/supabase/"
+    },
+    "d1": {
+      "title": "D1",
+      "url": "https://developers.cloudflare.com/d1/"
+    },
+    "r2": {
+      "title": "R2",
+      "url": "https://developers.cloudflare.com/r2/"
+    },
+    "r2-s3": {
+      "title": "R2 S3 API",
+      "url": "https://developers.cloudflare.com/r2/api/s3/api/"
+    },
+    "kv": {
+      "title": "KV",
+      "url": "https://developers.cloudflare.com/kv/"
+    },
+    "durable-objects": {
+      "title": "Durable Objects",
+      "url": "https://developers.cloudflare.com/durable-objects/"
+    },
+    "queues": {
+      "title": "Queues",
+      "url": "https://developers.cloudflare.com/queues/"
+    },
+    "workflows": {
+      "title": "Workflows",
+      "url": "https://developers.cloudflare.com/workflows/"
+    },
+    "cron": {
+      "title": "Cron Triggers",
+      "url": "https://developers.cloudflare.com/workers/configuration/cron-triggers/"
+    },
+    "secrets": {
+      "title": "Secrets",
+      "url": "https://developers.cloudflare.com/workers/configuration/secrets/"
+    },
+    "env-vars": {
+      "title": "Environment variables",
+      "url": "https://developers.cloudflare.com/workers/configuration/environment-variables/"
+    },
+    "wrangler-install": {
+      "title": "Install Wrangler",
+      "url": "https://developers.cloudflare.com/workers/wrangler/install-and-update/"
+    },
+    "wrangler-config": {
+      "title": "Wrangler configuration",
+      "url": "https://developers.cloudflare.com/workers/wrangler/configuration/"
+    },
+    "workers-dev": {
+      "title": "workers.dev URLs",
+      "url": "https://developers.cloudflare.com/workers/configuration/routing/workers-dev/"
+    },
+    "custom-domains": {
+      "title": "Custom domains",
+      "url": "https://developers.cloudflare.com/workers/configuration/routing/custom-domains/"
+    },
+    "full-setup": {
+      "title": "Move DNS to Cloudflare (full setup)",
+      "url": "https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/"
+    },
+    "dnssec": {
+      "title": "DNSSEC",
+      "url": "https://developers.cloudflare.com/dns/dnssec/"
+    },
+    "registrar": {
+      "title": "Cloudflare Registrar",
+      "url": "https://developers.cloudflare.com/registrar/"
+    },
+    "rollbacks": {
+      "title": "Worker rollbacks",
+      "url": "https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/"
+    },
+    "images": {
+      "title": "Images",
+      "url": "https://developers.cloudflare.com/images/"
+    },
+    "web-analytics": {
+      "title": "Web Analytics",
+      "url": "https://developers.cloudflare.com/web-analytics/"
+    },
+    "pricing": {
+      "title": "Workers pricing",
+      "url": "https://developers.cloudflare.com/workers/platform/pricing/"
+    },
+    "godaddy-ns": {
+      "title": "GoDaddy: change nameservers",
+      "url": "https://www.godaddy.com/help/change-my-domain-nameservers-664"
+    },
+    "godaddy-dnssec": {
+      "title": "GoDaddy: turn DNSSEC on or off",
+      "url": "https://www.godaddy.com/help/turn-dnssec-on-or-off-6420"
+    },
+    "namecheap-ns": {
+      "title": "Namecheap: custom nameservers",
+      "url": "https://www.namecheap.com/support/knowledgebase/article.aspx/767/10/how-to-change-dns-for-a-domain/"
+    },
+    "namecheap-dnssec": {
+      "title": "Namecheap: DNSSEC",
+      "url": "https://www.namecheap.com/support/knowledgebase/article.aspx/9722/2232/managing-dnssec-for-domains-pointed-to-custom-dns/"
+    },
+    "squarespace-ns": {
+      "title": "Squarespace: custom nameservers",
+      "url": "https://support.squarespace.com/hc/en-us/articles/4404183898125"
+    },
+    "squarespace-dnssec": {
+      "title": "Squarespace: DNSSEC",
+      "url": "https://support.squarespace.com/hc/en-us/articles/360058929772"
+    },
+    "vercel-ns": {
+      "title": "Vercel: managing nameservers",
+      "url": "https://vercel.com/docs/domains/managing-nameservers"
+    },
+    "godaddy-parked": {
+      "title": "GoDaddy: parked domains",
+      "url": "https://www.godaddy.com/help/park-a-domain-registered-with-godaddy-23936"
+    },
+    "vercel-dns": {
+      "title": "Vercel: working with nameservers",
+      "url": "https://vercel.com/docs/domains/working-with-nameservers"
+    },
+    "quick-scan": {
+      "title": "DNS quick scan",
+      "url": "https://developers.cloudflare.com/dns/zone-setups/reference/dns-quick-scan/"
+    },
+    "full-setup-trouble": {
+      "title": "Full setup troubleshooting",
+      "url": "https://developers.cloudflare.com/dns/zone-setups/full-setup/troubleshooting/"
+    }
+  },
+  "dimensions": [
+    {
+      "id": "framework",
+      "label": "Framework",
+      "options": [
+        {
+          "id": "nextjs",
+          "label": "Next.js",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Next.js app",
+            "target": "Workers via vinext (beta)",
+            "notes": "Cloudflare's recommended way to run Next.js on Workers. Supports App and Pages Router, Server Components, Server Actions, ISR and middleware. Image optimization is partial. It's in beta, so run `npx vinext check` before you commit to the move.",
+            "docs": [
+              "nextjs",
+              "from-vercel-next",
+              "vinext-compat"
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Check compatibility",
+              "cmd": "npx vinext check",
+              "detail": "Changes no files. Read what it flags before going further."
+            },
+            {
+              "who": "claude",
+              "title": "Add vinext",
+              "cmd": "npx vinext init",
+              "detail": "Pick Cloudflare Workers when asked. Your existing `next dev` keeps working."
+            }
+          ],
+          "dev_cmd": "npm run dev:vinext",
+          "deploy_cmd": "npx @vinext/cloudflare deploy",
+          "detect": {
+            "deps": [
+              "next"
+            ]
+          }
+        },
+        {
+          "id": "astro-static",
+          "label": "Astro (static)",
+          "row": {
+            "label": "ok",
+            "effort": "small",
+            "part": "Astro site (static output)",
+            "target": "Workers static assets",
+            "notes": "Point `assets.directory` at `./dist`. No adapter needed for static output, so a host adapter like `@astrojs/netlify` can go.",
+            "docs": [
+              "astro",
+              "ssg"
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Remove the old host's adapter",
+              "detail": "Only if it's there just for static output (e.g. `@astrojs/netlify`, `@astrojs/vercel`). Changes `astro.config.*` and `package.json`."
+            }
+          ],
+          "config": {
+            "assets_dir": "./dist",
+            "not_found_handling": "404-page"
+          },
+          "detect": {
+            "deps": [
+              "astro"
+            ],
+            "not_deps": [
+              "@astrojs/cloudflare"
+            ],
+            "static": true
+          }
+        },
+        {
+          "id": "astro-ssr",
+          "label": "Astro (server rendering)",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Astro site (on-demand rendering)",
+            "target": "Workers with @astrojs/cloudflare",
+            "notes": "Swap your host adapter for `@astrojs/cloudflare` (`npx astro add cloudflare`). On Astro 6 / adapter v13+, read bindings with `import { env } from \"cloudflare:workers\"`.",
+            "docs": [
+              "astro"
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Switch to the Cloudflare adapter",
+              "cmd": "npx astro add cloudflare",
+              "detail": "Changes `astro.config.*` and `package.json`."
+            }
+          ],
+          "detect": {
+            "deps": [
+              "astro"
+            ],
+            "server": true
+          }
+        },
+        {
+          "id": "vite-spa",
+          "label": "Vite + React/Vue (SPA)",
+          "row": {
+            "label": "ok",
+            "effort": "small",
+            "part": "Single-page app (Vite)",
+            "target": "Workers static assets (SPA mode)",
+            "notes": "Set `not_found_handling` to `\"single-page-application\"` so client-side routes load. Optionally add `@cloudflare/vite-plugin`.",
+            "docs": [
+              "react",
+              "spa"
+            ]
+          },
+          "steps": [],
+          "config": {
+            "assets_dir": "./dist",
+            "not_found_handling": "single-page-application"
+          },
+          "detect": {
+            "deps": [
+              "vite"
+            ],
+            "any_deps": [
+              "react",
+              "vue",
+              "preact",
+              "solid-js"
+            ],
+            "not_deps": [
+              "next",
+              "astro",
+              "@sveltejs/kit",
+              "nuxt",
+              "@remix-run/react",
+              "react-router"
+            ]
+          }
+        },
+        {
+          "id": "sveltekit",
+          "label": "SvelteKit",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "SvelteKit app",
+            "target": "Workers with @sveltejs/adapter-cloudflare",
+            "notes": "Swap the adapter in `svelte.config.js`. The Worker entry is `.svelte-kit/cloudflare/_worker.js`.",
+            "docs": [
+              "sveltekit"
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Switch to the Cloudflare adapter",
+              "detail": "Install `@sveltejs/adapter-cloudflare` and set it in `svelte.config.js`."
+            }
+          ],
+          "detect": {
+            "deps": [
+              "@sveltejs/kit"
+            ]
+          }
+        },
+        {
+          "id": "react-router",
+          "label": "React Router / Remix",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "React Router v7 / Remix app",
+            "target": "Workers with the Cloudflare Vite plugin",
+            "notes": "React Router v7 runs on Workers through the Cloudflare Vite plugin. Older Remix apps may need upgrading first. Small to medium.",
+            "docs": [
+              "react-router"
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Add the Cloudflare Vite plugin",
+              "detail": "Follow the React Router guide. Changes `vite.config.*` and `package.json`."
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "react-router",
+              "@react-router/dev",
+              "@remix-run/react"
+            ]
+          }
+        },
+        {
+          "id": "nuxt",
+          "label": "Nuxt",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Nuxt app",
+            "target": "Workers with the Nitro cloudflare preset",
+            "notes": "Set the `cloudflare` preset in `nuxt.config.ts`.",
+            "docs": [
+              "nuxt"
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Set the Cloudflare preset",
+              "detail": "Changes `nuxt.config.ts`."
+            }
+          ],
+          "detect": {
+            "deps": [
+              "nuxt"
+            ]
+          }
+        },
+        {
+          "id": "static",
+          "label": "Plain HTML/CSS/JS",
+          "row": {
+            "label": "ok",
+            "effort": "small",
+            "part": "Static site",
+            "target": "Workers static assets",
+            "notes": "A `wrangler.jsonc` with `name`, `compatibility_date` and `assets.directory` is all it takes. No Worker code.",
+            "docs": [
+              "ssg",
+              "static-assets"
+            ]
+          },
+          "steps": [],
+          "config": {
+            "assets_dir": "./",
+            "not_found_handling": "404-page"
+          },
+          "detect": {
+            "no_package_json": true,
+            "files": [
+              "index.html"
+            ]
+          }
+        },
+        {
+          "id": "express",
+          "label": "Express API",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Express server",
+            "target": "Workers with httpServerHandler (cloudflare:node)",
+            "notes": "Express can run on Workers: keep `app.listen` and export `httpServerHandler` from `cloudflare:node`. The real work is in your dependencies: no native modules, no local disk, no in-process timers. Medium or more.",
+            "docs": [
+              "express",
+              "nodejs"
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Add a Worker entry for Express",
+              "detail": "Wrap the app with `httpServerHandler` from `cloudflare:node`. Creates a small entry file."
+            }
+          ],
+          "server": true,
+          "detect": {
+            "deps": [
+              "express"
+            ]
+          }
+        },
+        {
+          "id": "hono",
+          "label": "Hono API",
+          "row": {
+            "label": "ok",
+            "effort": "small",
+            "part": "Hono app",
+            "target": "Workers (native)",
+            "notes": "Hono runs natively on Workers. Swap the Node server adapter for the default Workers export.",
+            "docs": [
+              "hono"
+            ]
+          },
+          "steps": [],
+          "server": true,
+          "detect": {
+            "deps": [
+              "hono"
+            ]
+          }
+        },
+        {
+          "id": "other",
+          "label": "Something else",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Framework",
+            "target": "Check the framework guides",
+            "notes": "fitcheck has no rule for this framework yet. Look for it in Cloudflare's framework guides, or run the /fitcheck skill in your repo.",
+            "docs": [
+              "frameworks"
+            ]
+          },
+          "steps": []
+        }
+      ]
+    },
+    {
+      "id": "host",
+      "label": "Hosted on",
+      "options": [
+        {
+          "id": "vercel",
+          "label": "Vercel",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Vercel config (`vercel.json`, `@vercel/*`)",
+            "target": "Wrangler config + `_redirects` / `_headers`",
+            "notes": "Workers don't read `vercel.json`. Move redirects, headers and crons. Vercel-only packages stop working off Vercel: `@vercel/analytics`, `@vercel/speed-insights`, `@vercel/og`, `@vercel/blob`, `@vercel/kv`, `@vercel/postgres`.",
+            "docs": [
+              "from-vercel",
+              "redirects",
+              "headers"
+            ]
+          },
+          "detect": {
+            "files": [
+              "vercel.json",
+              ".vercel/project.json"
+            ],
+            "any_deps": [
+              "@vercel/analytics",
+              "@vercel/speed-insights"
+            ]
+          }
+        },
+        {
+          "id": "netlify",
+          "label": "Netlify",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Netlify config (`netlify.toml`, Functions, Forms)",
+            "target": "Wrangler config, Worker routes, `_redirects` / `_headers`",
+            "notes": "Workers don't read `netlify.toml`. Redirects and headers move to `_redirects` / `_headers`. Netlify Functions become Worker routes. Netlify Forms and Netlify Identity have no built-in equivalent.",
+            "docs": [
+              "from-netlify",
+              "redirects",
+              "headers"
+            ]
+          },
+          "detect": {
+            "files": [
+              "netlify.toml",
+              "_redirects"
+            ],
+            "dirs": [
+              "netlify/functions"
+            ],
+            "any_deps": [
+              "@netlify/functions",
+              "@astrojs/netlify",
+              "@netlify/plugin-nextjs"
+            ]
+          }
+        },
+        {
+          "id": "container",
+          "label": "Fly / Render / Railway / Docker",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Long-running server (container)",
+            "target": "Workers (request-based) or Cloudflare Containers",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "docs": [
+              "limits",
+              "containers"
+            ]
+          },
+          "detect": {
+            "files": [
+              "fly.toml",
+              "Dockerfile",
+              "render.yaml",
+              "railway.json",
+              "railway.toml",
+              "Procfile"
+            ]
+          }
+        },
+        {
+          "id": "cf-pages",
+          "label": "Cloudflare Pages",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Cloudflare Pages project",
+            "target": "Stay on Pages, or move to Workers",
+            "notes": "You're already on Cloudflare. Pages keeps working. Cloudflare recommends Workers for new projects and has a migration guide if you want the newer features.",
+            "docs": [
+              "from-pages"
+            ]
+          },
+          "detect": {
+            "files": [
+              "functions/_middleware.ts",
+              "functions/_middleware.js"
+            ],
+            "wrangler_key": "pages_build_output_dir"
+          }
+        },
+        {
+          "id": "github-pages",
+          "label": "GitHub Pages",
+          "row": {
+            "label": "ok",
+            "effort": "small",
+            "part": "GitHub Pages site",
+            "target": "Workers static assets",
+            "notes": "Static files move as-is. Cloudflare has a GitHub Pages migration guide.",
+            "docs": [
+              "migrations",
+              "ssg"
+            ]
+          },
+          "detect": {
+            "files": [
+              "CNAME",
+              ".nojekyll"
+            ]
+          }
+        },
+        {
+          "id": "none",
+          "label": "Not hosted yet",
+          "row": null
+        },
+        {
+          "id": "other",
+          "label": "Somewhere else",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Current host config",
+            "target": "Check the migration guides",
+            "notes": "fitcheck has no rule for this host. Anything host-specific (redirects, functions, cron, env vars) needs moving by hand.",
+            "docs": [
+              "migrations"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "database",
+      "label": "Database",
+      "options": [
+        {
+          "id": "none",
+          "label": "None",
+          "row": null
+        },
+        {
+          "id": "supabase",
+          "label": "Supabase",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Supabase database",
+            "target": "Keep Supabase",
+            "notes": "`supabase-js` talks over HTTPS, so it works from a Worker as-is. If you also connect to Supabase Postgres directly (`pg`, Drizzle, Prisma), use Hyperdrive with Supabase's direct connection string. Moving the data would add risk for no gain.",
+            "docs": [
+              "hd-supabase"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@supabase/supabase-js",
+              "@supabase/ssr"
+            ]
+          }
+        },
+        {
+          "id": "postgres",
+          "label": "Postgres (Neon, RDS, Railway…)",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Managed Postgres",
+            "target": "Keep it, connect through Hyperdrive",
+            "notes": "Keep your database. Create a Hyperdrive config with its connection string and read it from the binding. If it's on a private network (e.g. Fly Postgres), check it can be reached.",
+            "docs": [
+              "hyperdrive",
+              "hd-postgres"
+            ]
+          },
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create a Hyperdrive config",
+              "cmd": "npx wrangler hyperdrive create my-db --connection-string=\"<your Postgres URL>\"",
+              "detail": "Paste the connection string in your terminal, not in a config file. Add the binding it prints to `wrangler.jsonc`."
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "pg",
+              "postgres",
+              "@neondatabase/serverless",
+              "@vercel/postgres",
+              "drizzle-orm",
+              "@prisma/client"
+            ]
+          }
+        },
+        {
+          "id": "mysql",
+          "label": "MySQL / PlanetScale",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "MySQL",
+            "target": "Keep it, connect through Hyperdrive",
+            "notes": "Keep your database and connect through Hyperdrive.",
+            "docs": [
+              "hyperdrive",
+              "hd-mysql"
+            ]
+          },
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create a Hyperdrive config",
+              "cmd": "npx wrangler hyperdrive create my-db --connection-string=\"<your MySQL URL>\"",
+              "detail": "Add the binding it prints to `wrangler.jsonc`."
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "mysql2",
+              "@planetscale/database"
+            ]
+          }
+        },
+        {
+          "id": "sqlite-file",
+          "label": "SQLite file",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "SQLite file database",
+            "target": "D1 (SQLite-based)",
+            "notes": "A local SQLite file and native drivers like `better-sqlite3` can't run on Workers. D1 is SQLite-based, but moving the data is a migration fitcheck doesn't do.",
+            "docs": [
+              "d1"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "SQLite file database won't run on Workers",
+              "effort": "large",
+              "what": "The app can't open its database.",
+              "why": "Workers have no persistent disk and can't load native modules like `better-sqlite3`.",
+              "fix": "Move to D1 (SQLite-based) and migrate the data, or keep the app on its current host.",
+              "docs": [
+                "d1",
+                "fs"
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "better-sqlite3",
+              "sqlite3"
+            ]
+          }
+        },
+        {
+          "id": "mongodb",
+          "label": "MongoDB",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "MongoDB",
+            "target": "Keep MongoDB, verify the driver",
+            "notes": "Keep the database. Whether your MongoDB driver runs on Workers isn't confirmed in Cloudflare's docs: test it, or use MongoDB's HTTP-based access.",
+            "docs": [
+              "nodejs"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "mongodb",
+              "mongoose"
+            ]
+          }
+        },
+        {
+          "id": "firebase",
+          "label": "Firebase / Firestore",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Firestore",
+            "target": "Keep Firestore, verify the SDK",
+            "notes": "Keep your data in Firestore. Whether the Firebase SDK you use runs on Workers isn't confirmed: test it in `wrangler dev`.",
+            "docs": [
+              "nodejs"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "firebase",
+              "firebase-admin"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "label": "Auth",
+      "options": [
+        {
+          "id": "none",
+          "label": "None",
+          "row": null
+        },
+        {
+          "id": "supabase-auth",
+          "label": "Supabase Auth",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Supabase Auth",
+            "target": "Keep Supabase Auth",
+            "notes": "Moving would mean migrating your users. Add your new URLs (workers.dev and your domain) to Supabase's allowed redirect URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ]
+          },
+          "after": [
+            {
+              "who": "you",
+              "title": "Add the new URLs to Supabase Auth",
+              "detail": "Supabase dashboard → Authentication → URL Configuration. Add the workers.dev URL now, your domain later."
+            }
+          ],
+          "detect": {
+            "deps": [
+              "@supabase/ssr"
+            ]
+          }
+        },
+        {
+          "id": "clerk",
+          "label": "Clerk",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Clerk",
+            "target": "Keep Clerk",
+            "notes": "Keep it. Check Clerk's docs for your framework on Workers, and add the new domain in Clerk.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ]
+          },
+          "after": [
+            {
+              "who": "you",
+              "title": "Add the new domain in Clerk",
+              "detail": "Clerk dashboard → Domains."
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "@clerk/nextjs",
+              "@clerk/clerk-react",
+              "@clerk/astro",
+              "@clerk/backend",
+              "@clerk/express"
+            ]
+          }
+        },
+        {
+          "id": "authjs",
+          "label": "Auth.js / NextAuth",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Auth.js / NextAuth",
+            "target": "Keep it, verify on Workers",
+            "notes": "Support depends on the adapter and runtime. Test sign-in on `wrangler dev`, and update OAuth callback URLs at each provider.",
+            "docs": [
+              "nodejs"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "next-auth",
+              "@auth/core"
+            ]
+          }
+        },
+        {
+          "id": "custom",
+          "label": "Custom (JWT, bcrypt)",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Custom auth (JWT / password hashing)",
+            "target": "Same code, Workers-friendly libraries",
+            "notes": "`bcrypt` and `argon2` are native modules and won't load. `bcryptjs` reads existing bcrypt hashes. `jose` is the Web Crypto option for JWTs. Pure-JS hashing is CPU-heavy: check it against your plan's CPU limit.",
+            "docs": [
+              "nodejs",
+              "limits"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Password hashing uses a native module",
+              "effort": "small",
+              "what": "Login fails until `bcrypt` / `argon2` is replaced.",
+              "why": "Workers can't load compiled Node.js add-ons.",
+              "fix": "Swap to `bcryptjs` (reads the same hashes) or Web Crypto PBKDF2. Don't change the hash format without a plan for existing users.",
+              "docs": [
+                "nodejs",
+                "limits"
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "bcrypt",
+              "argon2",
+              "jsonwebtoken",
+              "passport"
+            ]
+          }
+        },
+        {
+          "id": "firebase-auth",
+          "label": "Firebase Auth / Auth0",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Hosted auth (Firebase Auth / Auth0)",
+            "target": "Keep it",
+            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@auth0/nextjs-auth0",
+              "@auth0/auth0-react"
+            ]
+          }
+        },
+        {
+          "id": "netlify-identity",
+          "label": "Netlify Identity",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "Netlify Identity",
+            "target": "Another auth provider",
+            "notes": "Netlify Identity only works on Netlify. Pick another provider and migrate your users.",
+            "docs": [
+              "from-netlify"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Netlify Identity only works on Netlify",
+              "effort": "large",
+              "what": "Users can't log in after the move.",
+              "why": "It's a Netlify service with no Cloudflare equivalent.",
+              "fix": "Move to another auth provider (Supabase Auth, Clerk, Auth0…) and migrate users before switching.",
+              "docs": [
+                "from-netlify"
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "netlify-identity-widget",
+              "gotrue-js"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "label": "File storage",
+      "options": [
+        {
+          "id": "none",
+          "label": "None",
+          "row": null
+        },
+        {
+          "id": "supabase-storage",
+          "label": "Supabase Storage",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Supabase Storage",
+            "target": "Keep Supabase Storage (R2 later, if you want)",
+            "notes": "Uploads already go over HTTPS. Moving files to R2 would be a separate data move.",
+            "docs": [
+              "secrets",
+              "r2"
+            ]
+          }
+        },
+        {
+          "id": "s3",
+          "label": "S3",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Amazon S3",
+            "target": "Keep S3, or R2 later",
+            "notes": "The AWS SDK keeps working against S3. R2 has an S3-compatible API if you move later; moving existing files is a separate data move.",
+            "docs": [
+              "r2",
+              "r2-s3"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@aws-sdk/client-s3"
+            ]
+          }
+        },
+        {
+          "id": "vercel-blob",
+          "label": "Vercel Blob",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Vercel Blob",
+            "target": "R2",
+            "notes": "Vercel-only SDK. Rewrite the calls for R2 and copy your files over.",
+            "docs": [
+              "r2"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Vercel Blob only works on Vercel",
+              "effort": "medium",
+              "what": "Uploads and file links break after the move.",
+              "why": "`@vercel/blob` is tied to Vercel.",
+              "fix": "Create an R2 bucket, rewrite upload/download calls against the R2 binding, and copy existing files.",
+              "docs": [
+                "r2"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create an R2 bucket",
+              "cmd": "npx wrangler r2 bucket create my-files",
+              "detail": "Add the binding to `wrangler.jsonc`."
+            }
+          ],
+          "detect": {
+            "deps": [
+              "@vercel/blob"
+            ]
+          }
+        },
+        {
+          "id": "netlify-blobs",
+          "label": "Netlify Blobs",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Netlify Blobs",
+            "target": "R2 (files) or KV (small values)",
+            "notes": "Netlify-only SDK. Rewrite the calls and copy the data.",
+            "docs": [
+              "r2",
+              "kv"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Netlify Blobs only works on Netlify",
+              "effort": "medium",
+              "what": "Stored files and values can't be read after the move.",
+              "why": "`@netlify/blobs` is tied to Netlify.",
+              "fix": "Move files to R2 or small values to KV, and rewrite the calls.",
+              "docs": [
+                "r2",
+                "kv"
+              ]
+            }
+          ],
+          "detect": {
+            "deps": [
+              "@netlify/blobs"
+            ]
+          }
+        },
+        {
+          "id": "local-disk",
+          "label": "Local disk / volume",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Files saved to local disk",
+            "target": "R2",
+            "notes": "Workers have an in-memory file system: `/tmp` is writable but only lasts for one request. Anything that saves files to read later must go to R2 or your storage provider.",
+            "docs": [
+              "fs",
+              "r2"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Files saved to disk disappear",
+              "effort": "medium",
+              "what": "Uploaded or generated files are gone on the next request.",
+              "why": "Workers don't have a persistent disk. `/tmp` is per request and counts against memory.",
+              "fix": "Stream uploads straight to R2 (or your storage provider). Replace `multer({ dest })` with `request.formData()`.",
+              "docs": [
+                "fs",
+                "r2"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create an R2 bucket",
+              "cmd": "npx wrangler r2 bucket create my-files",
+              "detail": "Add the binding to `wrangler.jsonc`."
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "multer",
+              "formidable"
+            ]
+          }
+        },
+        {
+          "id": "hosted-media",
+          "label": "Cloudinary / UploadThing",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Hosted media service",
+            "target": "Keep it",
+            "notes": "It's an HTTPS API. Keep it and add the new domain to any allow-lists.",
+            "docs": [
+              "images"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "cloudinary",
+              "uploadthing",
+              "next-cloudinary"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jobs",
+      "label": "Cron & background jobs",
+      "options": [
+        {
+          "id": "none",
+          "label": "None",
+          "row": null
+        },
+        {
+          "id": "platform-cron",
+          "label": "Vercel Cron / Netlify scheduled",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Scheduled jobs on your host",
+            "target": "Cron Triggers",
+            "notes": "Add the schedule to `triggers.crons` and call your job from a `scheduled()` handler. On the Free plan, one run has a low cap on outgoing requests: check limits if a job loops over many users.",
+            "docs": [
+              "cron",
+              "limits"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Scheduled jobs stop running",
+              "effort": "small",
+              "what": "Your cron job silently stops after the move.",
+              "why": "Workers don't read `vercel.json` / `netlify.toml` schedules.",
+              "fix": "Add `triggers.crons` to the Wrangler config and a `scheduled()` handler that runs the same code.",
+              "docs": [
+                "cron"
+              ]
+            }
+          ],
+          "detect": {
+            "vercel_json_key": "crons",
+            "netlify_toml_has": "schedule"
+          }
+        },
+        {
+          "id": "in-process",
+          "label": "node-cron / setInterval",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Timers inside the server process",
+            "target": "Cron Triggers or Durable Object alarms",
+            "notes": "There's no always-on process, so in-process timers never fire. Move schedules to Cron Triggers; use Durable Object alarms for per-object timers.",
+            "docs": [
+              "cron",
+              "durable-objects"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "In-process timers never fire",
+              "effort": "medium",
+              "what": "Jobs scheduled with `node-cron` or `setInterval` don't run.",
+              "why": "Workers run per request; there's no long-lived process.",
+              "fix": "Move each schedule to Cron Triggers with a `scheduled()` handler.",
+              "docs": [
+                "cron"
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "node-cron",
+              "cron",
+              "node-schedule",
+              "agenda"
+            ]
+          }
+        },
+        {
+          "id": "queue",
+          "label": "Job queue (BullMQ, Redis)",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Job queue",
+            "target": "Queues",
+            "notes": "Producers send messages to a Queue; a consumer Worker processes them. Rewrite job producers and workers.",
+            "docs": [
+              "queues"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "bullmq",
+              "bull",
+              "bee-queue"
+            ]
+          }
+        },
+        {
+          "id": "hosted-jobs",
+          "label": "Inngest / Trigger.dev / QStash",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Hosted job service",
+            "target": "Keep it",
+            "notes": "These call your app over HTTP. Keep the service and point it at the new URL. Check the vendor's Workers docs.",
+            "docs": [
+              "secrets",
+              "workers-dev"
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "inngest",
+              "@trigger.dev/sdk",
+              "@upstash/qstash"
+            ]
+          }
+        },
+        {
+          "id": "long-running",
+          "label": "Long jobs (video, PDFs, scraping)",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "Heavy or long-running work",
+            "target": "Workflows / Queues, or keep elsewhere",
+            "notes": "Workers cap CPU time and memory (128 MB). Split long work into steps with Workflows or Queues, or keep heavy processing on another service.",
+            "docs": [
+              "workflows",
+              "queues",
+              "limits",
+              "containers"
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Heavy jobs can hit CPU or memory limits",
+              "effort": "large",
+              "what": "Long jobs time out or crash.",
+              "why": "Workers limit CPU time per request and memory to 128 MB.",
+              "fix": "Break the job into steps (Workflows / Queues) or run it on a service built for heavy work.",
+              "docs": [
+                "limits",
+                "workflows"
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "puppeteer",
+              "playwright",
+              "fluent-ffmpeg",
+              "pdfkit",
+              "sharp"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "registrar",
+      "label": "Domain registrar",
+      "options": [
+        {
+          "id": "cloudflare",
+          "label": "Cloudflare",
+          "dns": [
+            {
+              "who": "you",
+              "title": "Clear the hostname in DNS",
+              "detail": "Domains bought through Cloudflare Registrar already use Cloudflare DNS. Cloudflare dashboard → your domain → DNS → Records: delete any A, AAAA or CNAME record for the hostname you'll use (for example a CNAME to Vercel or Netlify). A custom domain can't be added while a CNAME exists. Leave MX and TXT records alone.",
+              "docs": [
+                "custom-domains",
+                "registrar"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "godaddy",
+          "label": "GoDaddy",
+          "dns": [
+            {
+              "who": "you",
+              "title": "Add your domain to Cloudflare",
+              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "docs": [
+                "full-setup",
+                "quick-scan"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Delete GoDaddy's parked A records",
+              "detail": "In Cloudflare → DNS → Records, delete any A record on `@` pointing to 3.33.130.190 or 15.197.148.33. Those are GoDaddy's parking page. If they stay, your domain can keep showing the parked page and the custom domain won't attach.",
+              "docs": [
+                "godaddy-parked",
+                "full-setup"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Turn off DNSSEC at GoDaddy",
+              "detail": "GoDaddy → Domain Portfolio → your domain → DNS → DNSSEC → Turn Off DNSSEC → Remove. GoDaddy says it can take up to 90 minutes to clear. Wait for that before changing nameservers, or the domain can stop resolving.",
+              "docs": [
+                "godaddy-dnssec",
+                "dnssec"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Switch nameservers to Cloudflare",
+              "detail": "GoDaddy → Domain Portfolio → your domain → DNS → Nameservers → Change Nameservers → confirm → \"I'll use my own nameservers\" → enter the two Cloudflare nameservers → Save. With Domain Protection on, GoDaddy asks you to verify your identity first.",
+              "docs": [
+                "godaddy-ns",
+                "full-setup"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Wait for Active, then turn DNSSEC back on",
+              "detail": "Cloudflare emails you when the domain is Active (up to 24 hours). Then enable DNSSEC in Cloudflare and add the DS record it shows you at GoDaddy.",
+              "docs": [
+                "dnssec",
+                "full-setup-trouble"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "namecheap",
+          "label": "Namecheap",
+          "dns": [
+            {
+              "who": "you",
+              "title": "Add your domain to Cloudflare",
+              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "docs": [
+                "full-setup",
+                "quick-scan"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Turn off DNSSEC at Namecheap",
+              "detail": "Namecheap → Domain List → Manage → Advanced DNS → switch DNSSEC off if it's on. Allow about an hour.",
+              "docs": [
+                "namecheap-dnssec",
+                "dnssec"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Switch nameservers to Cloudflare",
+              "detail": "Namecheap → Domain List → Manage → Nameservers → Custom DNS. Enter the two Cloudflare nameservers and click the green check. Namecheap doesn't copy your host records, so make sure they're in Cloudflare first.",
+              "docs": [
+                "namecheap-ns",
+                "full-setup"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Wait for Active, then turn DNSSEC back on",
+              "detail": "Cloudflare emails you when the domain is Active (up to 24 hours). Then enable DNSSEC in Cloudflare and add the DS record it shows you at Namecheap.",
+              "docs": [
+                "dnssec",
+                "full-setup-trouble"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "squarespace",
+          "label": "Squarespace",
+          "dns": [
+            {
+              "who": "you",
+              "title": "Add your domain to Cloudflare",
+              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "docs": [
+                "full-setup",
+                "quick-scan"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Switch nameservers to Cloudflare",
+              "detail": "account.squarespace.com/domains → your domain → DNS → Domain Nameservers → Use Custom Nameservers. Confirm your password, accept when it offers to turn off DNSSEC, enter the two Cloudflare nameservers, Save. Records in Squarespace DNS stop applying, and the domain disconnects from any Squarespace site. Can take up to 48 hours.",
+              "docs": [
+                "squarespace-ns",
+                "full-setup"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Wait for Active, then turn DNSSEC back on",
+              "detail": "Cloudflare emails you when the domain is Active (up to 24 hours). Then enable DNSSEC in Cloudflare and add the DS record it shows you at Squarespace.",
+              "docs": [
+                "dnssec",
+                "full-setup-trouble"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vercel",
+          "label": "Vercel",
+          "dns": [
+            {
+              "who": "you",
+              "title": "Copy your Vercel DNS records",
+              "detail": "Vercel → Domains → your domain. Note every record you added: MX, TXT (SPF, DKIM, DMARC, verification), CNAMEs. Vercel creates the root and www records for your projects automatically, so they're not in that list: you'll point those at Cloudflare yourself.",
+              "docs": [
+                "vercel-dns"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Add your domain to Cloudflare",
+              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "docs": [
+                "full-setup",
+                "quick-scan"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Switch nameservers to Cloudflare",
+              "detail": "If you bought the domain through Vercel: Vercel → Domains → your domain → Nameservers → Edit, and enter the two Cloudflare nameservers (\"Restore Original Nameservers\" undoes it). If it's registered elsewhere, change the nameservers at that registrar. Can take up to 48 hours.",
+              "docs": [
+                "vercel-ns",
+                "full-setup"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Wait for Active",
+              "detail": "Cloudflare emails you when the domain is Active.",
+              "docs": [
+                "full-setup"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "other",
+          "label": "Another registrar",
+          "dns": [
+            {
+              "who": "you",
+              "title": "Add your domain to Cloudflare",
+              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "docs": [
+                "full-setup",
+                "quick-scan"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Turn off DNSSEC at your registrar",
+              "detail": "If it's on. Changing nameservers with DNSSEC on can take your domain offline. Cloudflare's setup guide links the steps for many registrars.",
+              "docs": [
+                "full-setup",
+                "dnssec"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Switch nameservers to Cloudflare",
+              "detail": "At your registrar, replace the nameservers with exactly the two Cloudflare gave you. No extras.",
+              "docs": [
+                "full-setup"
+              ]
+            },
+            {
+              "who": "you",
+              "title": "Wait for Active, then turn DNSSEC back on",
+              "detail": "Cloudflare emails you when the domain is Active (up to 24 hours). Then enable DNSSEC in Cloudflare and add the DS record it shows you at your registrar.",
+              "docs": [
+                "dnssec",
+                "full-setup-trouble"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "none",
+          "label": "No domain yet",
+          "dns": [
+            {
+              "who": "you",
+              "title": "Use the workers.dev URL for now",
+              "detail": "Your app gets a `*.workers.dev` URL on deploy. When you buy a domain through Cloudflare Registrar, its DNS is already on Cloudflare.",
+              "docs": [
+                "workers-dev",
+                "registrar"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "combos": [
+    {
+      "id": "static-with-jobs",
+      "when": {
+        "framework": [
+          "static",
+          "astro-static",
+          "vite-spa"
+        ],
+        "jobs": [
+          "platform-cron",
+          "in-process",
+          "queue",
+          "long-running"
+        ]
+      },
+      "note": "A static site has no server code. Scheduled or background jobs need a small Worker script (`main`) next to your static assets.",
+      "docs": [
+        "static-assets",
+        "cron"
+      ]
+    },
+    {
+      "id": "next-cron",
+      "when": {
+        "framework": [
+          "nextjs"
+        ],
+        "jobs": [
+          "platform-cron"
+        ]
+      },
+      "note": "The vinext guide doesn't show how to add a `scheduled()` handler alongside the app. Treat the cron move as unverified and test it.",
+      "docs": [
+        "nextjs",
+        "cron"
+      ]
+    },
+    {
+      "id": "netlify-forms",
+      "when": {
+        "host": [
+          "netlify"
+        ]
+      },
+      "note": "If you use Netlify Forms (`data-netlify=\"true\"`), submissions will go nowhere after the move. Replace them with a Worker route that stores or emails submissions, or a form service. Export old submissions first.",
+      "docs": [
+        "from-netlify"
+      ]
+    },
+    {
+      "id": "container-disk",
+      "when": {
+        "host": [
+          "container"
+        ],
+        "storage": [
+          "none"
+        ]
+      },
+      "note": "Container apps often write to disk or a volume without it looking like \"storage\". Check for `fs` writes and upload folders.",
+      "docs": [
+        "fs"
+      ]
+    }
+  ],
+  "plan": {
+    "start": [
+      {
+        "who": "you",
+        "title": "Keep your current host running",
+        "detail": "Don't turn anything off until the new version has run cleanly for a few days."
+      },
+      {
+        "who": "claude",
+        "title": "Install Wrangler in the project",
+        "cmd": "npm i -D wrangler@latest",
+        "detail": "Changes `package.json`.",
+        "docs": [
+          "wrangler-install"
+        ]
+      },
+      {
+        "who": "you",
+        "title": "Log in to Cloudflare",
+        "cmd": "npx wrangler login",
+        "detail": "Opens a browser to approve access.",
+        "docs": [
+          "wrangler-install"
+        ]
+      }
+    ],
+    "blockers_step": {
+      "who": "claude",
+      "title": "Fix the blockers, one at a time",
+      "detail": "Review each change before the next one."
+    },
+    "secrets": {
+      "who": "you",
+      "title": "Set your secrets",
+      "cmd": "npx wrangler secret put NAME",
+      "detail": "Run once per secret (API keys, service-role keys, database URLs). Values go into your terminal, never into a config file. For local dev, put them in `.dev.vars` and keep it out of git.",
+      "docs": [
+        "secrets",
+        "env-vars"
+      ]
+    },
+    "test_local": {
+      "who": "claude",
+      "title": "Test locally",
+      "cmd": "npx wrangler dev",
+      "docs": [
+        "wrangler-config"
+      ]
+    },
+    "deploy": {
+      "who": "claude",
+      "title": "Deploy to a workers.dev test URL",
+      "cmd": "npx wrangler deploy",
+      "detail": "Your app gets a `*.workers.dev` URL. Your real domain isn't touched yet.",
+      "docs": [
+        "workers-dev"
+      ]
+    },
+    "test_remote": {
+      "who": "you",
+      "title": "Test the workers.dev URL",
+      "detail": "Sign in, submit forms, upload a file, trigger a job. Anything that worked on the old host."
+    },
+    "custom_domain": {
+      "who": "you",
+      "title": "Add your custom domain",
+      "detail": "Dashboard: Workers & Pages → your Worker → Settings → Domains & Routes → Add → Custom Domain. Or add `\"routes\": [{ \"pattern\": \"example.com\", \"custom_domain\": true }]` to `wrangler.jsonc` and deploy. The certificate can take a few minutes.",
+      "docs": [
+        "custom-domains"
+      ]
+    },
+    "finish": [
+      {
+        "who": "you",
+        "title": "Watch it for a few days, then turn off the old host",
+        "detail": "Keep the old deployment until you're confident."
+      }
+    ],
+    "rollback": [
+      "Keep the old host running until the new one has run cleanly for a few days.",
+      "Bad Worker release: roll back to the previous version in the dashboard (Workers & Pages → your Worker → Deployments) or with `npx wrangler rollback`.",
+      "Need to switch back entirely: remove the custom domain from the Worker and point the DNS record back at your old host. If you moved nameservers, your old DNS records are still in Cloudflare's DNS: edit them there."
+    ],
+    "rollback_docs": [
+      "rollbacks",
+      "custom-domains"
+    ]
+  }
+}

@@ -2,16 +2,18 @@
 
 **See if your app fits on Cloudflare, and get the plan to move it.**
 
-fitcheck is a free, open-source [Claude Code](https://code.claude.com) skill. Run it inside your project and it writes a plain-English report on what moves to Cloudflare cleanly, what needs changes, and what should stay where it is, plus a step-by-step go-live plan. It only reads. It doesn't deploy, touch DNS or edit your code unless you say yes to that specific step.
+**Try it at [runfitcheck.dev](https://runfitcheck.dev):** pick your framework, host, database, auth, storage, jobs and registrar, and get a fit report and go-live checklist instantly, including the DNS steps for your registrar. It runs in your browser, uses published rules (no AI), and you can download the result as `FIT-CHECK.md`.
+
+**Go deeper with the [Claude Code](https://code.claude.com) skill.** Run it inside your project and it reads your actual code, then writes a plain-English report on what moves to Cloudflare cleanly, what needs changes, and what should stay where it is, plus a step-by-step go-live plan. It only reads. It doesn't deploy, touch DNS or edit your code unless you say yes to that specific step.
+
+Both use the same rules: [`skills/fitcheck/references/rules.json`](skills/fitcheck/references/rules.json).
 
 <!-- DEMO GIF: replace with a 30-second recording -->
 ![fitcheck demo](docs/demo.gif)
 
-[runfitcheck.dev](https://runfitcheck.dev)
-
 ## Why
 
-I talked to 8 developers and founders, mostly building with AI coding tools. What came up:
+I surveyed 8 developers and founders, mostly building with AI coding tools. What came up:
 
 - Most host on Vercel or Netlify and use Cloudflare only for DNS or security. One said: *"I don't think of it as a developer platform."*
 - The dashboard and docs feel overwhelming: *"a million options."*
@@ -112,6 +114,7 @@ See [examples/sample-report.md](examples/sample-report.md), a real report from t
 
 - Read-only scan. It creates `FIT-CHECK.md` and `wrangler.fitcheck.jsonc`, and asks before overwriting either.
 - Never prints secret values. It reads env var names only, and flags secrets that look committed.
+- Labels, targets, effort and go-live steps come from published rules ([rules.json](skills/fitcheck/references/rules.json)), not AI verdicts.
 - Checks current Cloudflare docs instead of trusting memory, and labels anything it can't confirm as ⚠️.
 - No pricing claims. It links to pricing pages instead.
 - Deploys, DNS changes, config edits and deletions each need your explicit yes, one step at a time.
@@ -139,10 +142,10 @@ Ideas and bug reports welcome in [issues](https://github.com/droventures7/fitche
 .claude-plugin/       plugin.json + marketplace.json (installable from this repo)
 skills/fitcheck/      the skill
   SKILL.md
-  references/         mapping.md (service → Cloudflare), blockers.md (what breaks and fixes)
+  references/         rules.json (shared by the skill and the site), mapping.md, blockers.md
   templates/          FIT-CHECK.md report template
 examples/             three small test apps + sample-report.md
-site/                 runfitcheck.dev (static, on Cloudflare Workers)
+site/                 runfitcheck.dev on Cloudflare Workers (stack picker; rules engine in site/public/engine.js)
 ```
 
 ## License

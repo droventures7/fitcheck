@@ -1,0 +1,199 @@
+// fitcheck rules engine. Pure functions, no network, no AI.
+// Used in the browser (stack picker) and in the Worker (repo scan).
+// Input: rules (rules.json) + a selection { framework, host, database, auth, storage, jobs, registrar }.
+// Output: a report object, and a Markdown rendering of it (FIT-CHECK.md).
+
+const EFFORT_RANK = { small: 1, medium: 2, large: 3, unknown: 2 };
+
+export function findOption(rules, dimId, optId) {
+  const dim = rules.dimensions.find((d) => d.id === dimId);
+  return dim ? dim.options.find((o) => o.id === optId) || null : null;
+}
+
+function docList(rules, keys) {
+  return (keys || []).map((k) => rules.docs[k]).filter(Boolean);
+}
+
+function withDocs(rules, item) {
+  return { ...item, docs: docList(rules, item.docs) };
+}
+
+function matchesWhen(when, sel) {
+  return Object.entries(when).every(([dim, ids]) => sel[dim] && ids.includes(sel[dim]));
+}
+
+export function evaluate(rules, sel, opts = {}) {
+  const rows = [];
+  const blockers = [];
+  const optionSteps = [];
+  const afterSteps = [];
+  const chosen = {};
+
+  for (const dim of rules.dimensions) {
+    if (dim.id === "registrar") continue;
+    const opt = sel[dim.id] ? dim.options.find((o) => o.id === sel[dim.id]) : null;
+    if (!opt) continue;
+    chosen[dim.id] = opt;
+    if (opt.row) {
+      const label = rules.labels[opt.row.label];
+      rows.push({
+        dimension: dim.id,
+        dimensionLabel: dim.label,
+        choice: opt.label,
+        label: opt.row.label,
+        emoji: label.emoji,
+        labelName: label.name,
+        effort: opt.row.label === "warn" ? opt.row.effort : null,
+        part: opt.row.part,
+        target: opt.row.target,
+        notes: opt.row.notes,
+        evidence: (opts.evidence && opts.evidence[dim.id]) || null,
+        docs: docList(rules, opt.row.docs),
+      });
+    }
+    for (const b of opt.blockers || []) blockers.push(withDocs(rules, b));
+    if (dim.id !== "framework") for (const s of opt.steps || []) optionSteps.push(withDocs(rules, s));
+    for (const s of opt.after || []) afterSteps.push(withDocs(rules, s));
+  }
+
+  blockers.sort((a, b) => EFFORT_RANK[b.effort] - EFFORT_RANK[a.effort]);
+
+  const notes = (rules.combos || [])
+    .filter((c) => matchesWhen(c.when, sel))
+    .map((c) => ({ id: c.id, note: c.note, docs: docList(rules, c.docs) }));
+
+  // Verdict: rules only.
+  let verdictId = "now";
+  if (rows.some((r) => r.label === "warn")) verdictId = "changes";
+  if (rows.some((r) => r.label === "warn" && r.effort === "large") || blockers.some((b) => b.effort === "large")) verdictId = "significant";
+  if (rows.some((r) => r.effort === "unknown")) verdictId = "unknown";
+  const verdict = rules.verdicts.find((v) => v.id === verdictId);
+
+  const counts = { ok: 0, warn: 0, keep: 0 };
+  for (const r of rows) counts[r.label]++;
+  const biggest = rows.filter((r) => r.label === "warn").map((r) => r.effort).concat(blockers.map((b) => b.effort))
+    .sort((a, b) => EFFORT_RANK[b] - EFFORT_RANK[a])[0];
+  const parts = [];
+  if (counts.ok) parts.push(`${counts.ok} ${counts.ok === 1 ? "part moves" : "parts move"} cleanly`);
+  if (counts.warn) parts.push(`${counts.warn} ${counts.warn === 1 ? "needs" : "need"} changes${biggest && biggest !== "unknown" ? ` (largest job: ${biggest})` : ""}`);
+  if (counts.keep) parts.push(`${counts.keep} ${counts.keep === 1 ? "stays" : "stay"} where ${counts.keep === 1 ? "it is" : "they are"}`);
+  const joined = parts.length <= 2 ? parts.join(" and ") : parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
+  const summary = joined ? joined.charAt(0).toUpperCase() + joined.slice(1) + "." : "";
+
+  // Go-live checklist, in order.
+  const p = rules.plan;
+  const fw = chosen.framework;
+  const steps = [];
+  const push = (s) => steps.push(withDocs(rules, s));
+  p.start.forEach(push);
+  if (fw) (fw.steps || []).forEach(push);
+  optionSteps.forEach((s) => steps.push(s));
+  if (blockers.length) {
+    steps.push({
+      ...p.blockers_step,
+      detail: `${p.blockers_step.detail} ${blockers.map((b, i) => `(${i + 1}) ${b.title}`).join("; ")}.`,
+      docs: [],
+    });
+  }
+  push(p.secrets);
+  push(fw && fw.dev_cmd ? { ...p.test_local, cmd: fw.dev_cmd } : p.test_local);
+  push(fw && fw.deploy_cmd ? { ...p.deploy, cmd: fw.deploy_cmd } : p.deploy);
+  push(p.test_remote);
+  afterSteps.forEach((s) => steps.push(s));
+
+  const reg = sel.registrar ? findOption(rules, "registrar", sel.registrar) : null;
+  const dnsSteps = reg ? (reg.dns || []).map((s) => withDocs(rules, s)) : [];
+  dnsSteps.forEach((s) => steps.push({ ...s, phase: "domain" }));
+  if (!reg || reg.id !== "none") push(p.custom_domain);
+  p.finish.forEach(push);
+
+  steps.forEach((s, i) => (s.n = i + 1));
+
+  return {
+    rulesVersion: rules.version,
+    selection: { ...sel },
+    choices: Object.fromEntries(Object.entries(chosen).map(([k, o]) => [k, o.label])),
+    registrar: reg ? reg.label : null,
+    verdict,
+    summary,
+    counts,
+    rows,
+    blockers,
+    notes,
+    steps,
+    rollback: p.rollback,
+    rollbackDocs: docList(rules, p.rollback_docs),
+    pricing: rules.docs.pricing,
+    docsUsed: uniqueDocs([...rows.flatMap((r) => r.docs), ...blockers.flatMap((b) => b.docs), ...steps.flatMap((s) => s.docs || [])]),
+  };
+}
+
+function uniqueDocs(docs) {
+  const seen = new Set();
+  return docs.filter((d) => (seen.has(d.url) ? false : seen.add(d.url)));
+}
+
+const link = (d) => `[${d.title}](${d.url})`;
+const esc = (s) => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+
+export function toMarkdown(rules, report, meta = {}) {
+  const L = rules.labels;
+  const out = [];
+  const title = meta.title || "your app";
+  out.push(`# Fit check: ${title}`, "");
+  out.push(
+    `> Generated by [fitcheck](https://runfitcheck.dev) on ${meta.date || new Date().toISOString().slice(0, 10)} from ${meta.source || "the stack you picked"}, using rules version ${report.rulesVersion}. Rules only, no AI.`,
+    "> Cloudflare changes often. Check the linked docs before acting on anything here. For a code-level check, run the /fitcheck skill in your repo.",
+    ""
+  );
+  out.push(`## Verdict: ${report.verdict.name}`, "", [report.summary, report.verdict.id === "unknown" ? report.verdict.when : ""].filter(Boolean).join(" "), "");
+  out.push(`| ${L.ok.emoji} ${L.ok.name} | ${L.warn.emoji} ${L.warn.name} | ${L.keep.emoji} ${L.keep.name} |`, "|---|---|---|", `| ${report.counts.ok} | ${report.counts.warn} | ${report.counts.keep} |`, "");
+
+  out.push("## Your stack", "");
+  for (const dim of rules.dimensions) {
+    const c = dim.id === "registrar" ? report.registrar : report.choices[dim.id];
+    if (c) out.push(`- **${dim.label}:** ${c}`);
+  }
+  out.push("");
+
+  out.push("## Mapping", "", "| | Part of your app | On Cloudflare | What to know | Docs |", "|---|---|---|---|---|");
+  for (const r of report.rows) {
+    const effort = r.effort ? ` Effort: ${r.effort}.` : "";
+    const ev = r.evidence ? ` Found in ${r.evidence.map((e) => "`" + e + "`").join(", ")}.` : "";
+    out.push(`| ${r.emoji} | ${esc(r.part)} | ${esc(r.target)} | ${esc(r.notes + effort + ev)} | ${r.docs.map(link).join(", ")} |`);
+  }
+  out.push("");
+
+  out.push("## What will break (and how to fix it)", "");
+  if (!report.blockers.length) out.push("Nothing in the stack you picked is a known blocker. Code-level issues (native modules, disk writes) only show up in a repo scan or the /fitcheck skill.", "");
+  report.blockers.forEach((b, i) => {
+    out.push(`### ${i + 1}. ${b.title} (${b.effort})`, "", `- **What happens:** ${b.what}`, `- **Why:** ${b.why}`, `- **Fix:** ${b.fix}`);
+    if (b.docs.length) out.push(`- **Docs:** ${b.docs.map(link).join(", ")}`);
+    out.push("");
+  });
+
+  if (report.notes.length) {
+    out.push("## Also check", "");
+    for (const n of report.notes) out.push(`- ${n.note}${n.docs.length ? " " + n.docs.map(link).join(", ") : ""}`);
+    out.push("");
+  }
+
+  out.push("## Go-live plan", "", 'Do these in order. "You" means you, in a browser or terminal. "Claude" means Claude Code can do it with the /fitcheck skill, if you say yes to that step.', "");
+  for (const s of report.steps) {
+    out.push(`- [ ] **${s.n}. ${s.title}** (${s.who === "you" ? "You" : "Claude"})`);
+    if (s.cmd) out.push(`  \`${s.cmd}\``);
+    if (s.detail) out.push(`  ${s.detail}`);
+    if (s.docs && s.docs.length) out.push(`  ${s.docs.map(link).join(", ")}`);
+  }
+  out.push("");
+
+  out.push("## Rollback plan", "");
+  for (const r of report.rollback) out.push(`- ${r}`);
+  out.push(`- Docs: ${report.rollbackDocs.map(link).join(", ")}`, "");
+
+  out.push("## Pricing", "", `fitcheck doesn't make pricing claims. See ${link(report.pricing)}.`, "");
+  out.push("## Docs used", "");
+  for (const d of report.docsUsed) out.push(`- ${link(d)}`);
+  out.push("", "---", "", "*fitcheck is not affiliated with or endorsed by Cloudflare.*", "");
+  return out.join("\n");
+}
