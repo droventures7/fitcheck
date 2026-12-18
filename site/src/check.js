@@ -310,6 +310,25 @@ export async function checkSite(rules, host) {
   };
 }
 
+// A Worker can't fetch its own hostname (it gets HTTP 522), so fitcheck describes itself instead.
+export const SELF_HOSTS = ["runfitcheck.dev", "www.runfitcheck.dev"];
+export function selfSite(host) {
+  const me = ["this is fitcheck"];
+  const none = (note) => ({ status: "found", value: "None", maps_to: "none", evidence: me, note });
+  return {
+    finalUrl: `https://${host}/`,
+    httpStatus: 200,
+    self: true,
+    hosting: { status: "found", value: "Cloudflare Workers", maps_to: "cf-workers", evidence: me },
+    framework: { status: "found", value: "Plain HTML + Workers static assets", maps_to: "static", evidence: me },
+    database: none("Nothing outside Cloudflare: fitcheck keeps anonymous counts in D1."),
+    auth: none("fitcheck has no sign-in."),
+    storage: none("fitcheck stores no files."),
+    jobs: none("fitcheck runs no background jobs."),
+    notes: ["You checked fitcheck itself. A Worker can't fetch its own site, so this answer comes from fitcheck, not from the outside check."],
+  };
+}
+
 export async function checkDns(rules, host) {
   const o = rules.outside;
   const { zone, ns } = await findZone(host);

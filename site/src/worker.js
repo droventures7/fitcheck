@@ -10,7 +10,7 @@
 
 import rules from "../../skills/fitcheck/references/rules.json";
 import { detect, evaluate, toMarkdown } from "../public/engine.js";
-import { parseDomain, checkSite, checkDns, checkRegistrar, CheckError } from "./check.js";
+import { parseDomain, checkSite, checkDns, checkRegistrar, CheckError, SELF_HOSTS, selfSite } from "./check.js";
 
 const GH_API = "https://api.github.com";
 const GH_RAW = "https://raw.githubusercontent.com";
@@ -60,7 +60,8 @@ async function check(url, request, env, ctx) {
       const { success } = await env.CHECK_LIMITER.limit({ key: ip });
       if (!success) throw new CheckError("slow_down", 429, "Too many checks from your network. Wait a minute and try again.");
     }
-    const result = await run(rules, host);
+    const isSelf = part === "site" && (SELF_HOSTS.includes(host) || host === url.hostname);
+    const result = isSelf ? selfSite(host) : await run(rules, host);
     ctx.waitUntil(logCheck(env, part, "ok", result));
     return json({ part, host, ms: Date.now() - started, ...result });
   } catch (err) {

@@ -51,7 +51,7 @@ export function evaluate(rules, sel, opts = {}) {
         docs: docList(rules, opt.row.docs),
       });
     }
-    for (const b of opt.blockers || []) blockers.push(withDocs(rules, b));
+    for (const b of opt.blockers || []) blockers.push({ ...withDocs(rules, b), dimension: dim.id });
     if (dim.id !== "framework") for (const s of opt.steps || []) optionSteps.push(withDocs(rules, s));
     for (const s of opt.after || []) afterSteps.push(withDocs(rules, s));
   }
@@ -141,6 +141,9 @@ export function evaluate(rules, sel, opts = {}) {
 
   steps.forEach((s, i) => (s.n = i + 1));
 
+  // Already hosted on Cloudflare: no migration. List only what still lives elsewhere.
+  if (ALREADY_ON_CF.includes(sel.host)) return alreadyOnCloudflare(rules, sel, chosen, rows, blockers, notes, ctx, reg);
+
   return {
     rulesVersion: rules.version,
     selection: { ...sel },
@@ -160,6 +163,53 @@ export function evaluate(rules, sel, opts = {}) {
     rollbackDocs: docList(rules, p.rollback_docs),
     pricing: rules.docs.pricing,
     docsUsed: uniqueDocs([...rows.flatMap((r) => r.docs), ...blockers.flatMap((b) => b.docs), ...steps.flatMap((s) => s.docs || [])]),
+  };
+}
+
+const ALREADY_ON_CF = ["cf-workers", "cf-pages"];
+const ELSEWHERE_DIMS = ["database", "auth", "storage", "jobs"];
+
+function alreadyOnCloudflare(rules, sel, chosen, allRows, allBlockers, notes, ctx, reg) {
+  const rows = allRows.filter((r) => ELSEWHERE_DIMS.includes(r.dimension));
+  if (ctx.dnsProvider && !ctx.dnsCloudflare) {
+    const keep = rules.labels.keep;
+    rows.push({
+      dimension: "dns", dimensionLabel: "DNS", choice: ctx.dnsProvider, label: "keep", emoji: keep.emoji, labelName: keep.name,
+      effort: null, part: `DNS at ${ctx.dnsProvider}`, target: `Stays at ${ctx.dnsProvider}, or move to Cloudflare DNS`,
+      notes: "Your app already runs on Cloudflare, so this is optional. Moving nameservers to Cloudflare lets you proxy and cache in front of the app.",
+      evidence: null, docs: docList(rules, ["custom-domains"]),
+    });
+  }
+  const blockers = allBlockers.filter((b) => ELSEWHERE_DIMS.includes(b.dimension));
+  const counts = { ok: 0, warn: 0, keep: 0 };
+  for (const r of rows) counts[r.label]++;
+  const biggest = rows.filter((r) => r.label === "warn").map((r) => r.effort).concat(blockers.map((b) => b.effort))
+    .sort((a, b) => EFFORT_RANK[b] - EFFORT_RANK[a])[0];
+  const effort = biggest || "none";
+  const n = rows.length;
+  const summary = n
+    ? `${n} ${n === 1 ? "part is" : "parts are"} still elsewhere${counts.warn ? `, and ${counts.warn} ${counts.warn === 1 ? "needs" : "need"} changes` : ""}.`
+    : "Nothing you told fitcheck about lives anywhere else.";
+  return {
+    rulesVersion: rules.version,
+    selection: { ...sel },
+    alreadyOnCloudflare: true,
+    choices: Object.fromEntries(Object.entries(chosen).map(([k, o]) => [k, o.label])),
+    registrar: reg ? reg.label : null,
+    verdict: rules.verdicts.find((v) => v.id === "oncf"),
+    summary,
+    effort,
+    effortText: (rules.effort || {})[effort] || "",
+    context: ctx,
+    counts,
+    rows,
+    blockers,
+    notes,
+    steps: [],
+    rollback: [],
+    rollbackDocs: [],
+    pricing: rules.docs.pricing,
+    docsUsed: uniqueDocs([...rows.flatMap((r) => r.docs), ...blockers.flatMap((b) => b.docs)]),
   };
 }
 
@@ -251,7 +301,8 @@ export function toMarkdown(rules, report, meta = {}) {
   if (ctx.email) out.push(`- **Email:** ${ctx.email} (keep its MX and TXT records when you move DNS)`);
   out.push("");
 
-  out.push("## Mapping", "", "| | Part of your app | On Cloudflare | What to know | Docs |", "|---|---|---|---|---|");
+  if (report.alreadyOnCloudflare) out.push("Your app already runs on Cloudflare, so there's nothing to migrate for hosting. Below is only what still lives somewhere else.", "");
+  out.push(report.alreadyOnCloudflare ? "## Still elsewhere" : "## Mapping", "", "| | Part of your app | On Cloudflare | What to know | Docs |", "|---|---|---|---|---|");
   for (const r of report.rows) {
     const effort = r.effort ? ` Effort: ${r.effort}.` : "";
     const ev = r.evidence ? ` Found in ${r.evidence.map((e) => "`" + e + "`").join(", ")}.` : "";
@@ -273,6 +324,7 @@ export function toMarkdown(rules, report, meta = {}) {
     out.push("");
   }
 
+  if (!report.alreadyOnCloudflare) {
   out.push("## Go-live plan", "", 'Do these in order. "You" means you, in a browser or terminal. "Claude" means Claude Code can do it with the /fitcheck skill, if you say yes to that step.', "");
   for (const s of report.steps) {
     out.push(`- [ ] **${s.n}. ${s.title}** (${s.who === "you" ? "You" : "Claude"})`);
@@ -285,6 +337,7 @@ export function toMarkdown(rules, report, meta = {}) {
   out.push("## Rollback plan", "");
   for (const r of report.rollback) out.push(`- ${r}`);
   out.push(`- Docs: ${report.rollbackDocs.map(link).join(", ")}`, "");
+  }
 
   out.push("## Pricing", "", `fitcheck doesn't make pricing claims. See ${link(report.pricing)}.`, "");
   out.push("## Docs used", "");

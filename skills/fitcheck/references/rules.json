@@ -23,9 +23,15 @@
     "small": "under an hour: config or a few lines",
     "medium": "a few hours to a day: one module rewritten",
     "large": "multiple days, or an architectural change",
-    "unknown": "fitcheck has no rule for this; look closer"
+    "unknown": "fitcheck has no rule for this; look closer",
+    "none": "nothing to migrate for hosting"
   },
   "verdicts": [
+    {
+      "id": "oncf",
+      "name": "You're already on Cloudflare",
+      "when": "Hosting is Cloudflare Workers or Pages. Only parts that live somewhere else are listed."
+    },
     {
       "id": "now",
       "name": "Fits now",

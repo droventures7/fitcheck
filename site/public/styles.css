@@ -160,7 +160,7 @@ svg.fill { fill: currentColor; }
 .rep-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .verdict-line { font-size: 17px; color: var(--text); font-weight: 500; max-width: 600px; line-height: 1.45; margin: 0; }
 .verdict-line .v { margin-right: 4px; }
-.v-now { color: var(--ok); } .v-changes { color: var(--warn); } .v-significant { color: var(--warn); } .v-unknown { color: var(--keep); }
+.v-now, .v-oncf { color: var(--ok); } .v-changes { color: var(--warn); } .v-significant { color: var(--warn); } .v-unknown { color: var(--keep); }
 .meta-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
 .chip-s { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-2); font: 12px var(--mono); color: var(--body); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
@@ -312,3 +312,7 @@ cite { display: block; margin-top: 8px; font-style: normal; font-size: 13px; col
   .tbl tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
   .tbl td { border: 0; padding: 4px 12px; }
 }
+
+/* Already on Cloudflare */
+.oncf-lead { display: flex; gap: 10px; align-items: center; margin: 0 0 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); border-radius: 12px; background: var(--win-2); color: var(--text); font-size: 14px; }
+.oncf-lead .dot { flex: none; }

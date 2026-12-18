@@ -109,6 +109,12 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Label icon: a colored dot plus hidden text, so screen readers hear the label.
+const LABEL_TEXT = { ok: "Moves cleanly", warn: "Needs changes", keep: "Keep where it is" };
+function dot(label) {
+  return `<span class="dot ${label}" aria-hidden="true"></span><span class="sr-only">${LABEL_TEXT[label]}</span>`;
+}
+
 function verdictSentence(r) {
   const s = r.summary ? r.summary.charAt(0).toLowerCase() + r.summary.slice(1) : "";
   if (r.verdict.id === "unknown") return `${r.verdict.name}: ${r.verdict.when}`;
@@ -136,10 +142,10 @@ function renderReport(container, cfg) {
     ? `<div class="map" id="${id}-map">
         <svg class="wires" aria-hidden="true"></svg>
         <ul class="map-col left" aria-label="Your app">${r.rows
-          .map((row) => `<li class="node"><div class="k"><span class="dot ${row.label}"></span>${escapeHtml(row.dimensionLabel)}</div><div class="val">${escapeHtml(row.choice)}</div>${row.effort ? `<div class="eff">${escapeHtml(L[row.label].name.toLowerCase())} · ${escapeHtml(row.effort)}</div>` : ""}</li>`)
+          .map((row) => `<li class="node"><div class="k">${dot(row.label)}${escapeHtml(row.dimensionLabel)}</div><div class="val">${escapeHtml(row.choice)}</div>${row.effort ? `<div class="eff">${escapeHtml(L[row.label].name.toLowerCase())} · ${escapeHtml(row.effort)}</div>` : ""}</li>`)
           .join("")}</ul>
         <ul class="map-col right" aria-label="On Cloudflare">${targets
-          .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}</div><div class="val">${gloss(rich(t.target))}</div></li>`)
+          .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}<span class="sr-only">: ${LABEL_TEXT[t.label]}</span></div><div class="val">${gloss(rich(t.target))}</div></li>`)
           .join("")}</ul>
       </div>
       <div class="legend" aria-hidden="true"><span><span class="dot ok"></span>${escapeHtml(L.ok.name)}</span><span><span class="dot warn"></span>${escapeHtml(L.warn.name)}</span><span><span class="dot keep"></span>${escapeHtml(L.keep.name)}</span></div>`
@@ -148,7 +154,7 @@ function renderReport(container, cfg) {
   const rowsHtml = r.rows
     .map(
       (row) => `<tr>
-        <td><span class="dot ${row.label}" role="img" aria-label="${escapeHtml(row.labelName)}"></span></td>
+        <td>${dot(row.label)}</td>
         <td><div class="part">${rich(row.part)}</div><div class="why">${escapeHtml(row.choice)}</div></td>
         <td><div class="tgt">${gloss(rich(row.target))}${row.effort ? `<span class="effort">${escapeHtml(row.effort)}</span>` : ""}</div></td>
         <td>${gloss(rich(row.notes))}${row.evidence ? `<div class="ev">found: ${row.evidence.map(escapeHtml).join(" · ")}</div>` : ""}<div class="docs">${docLinks(row.docs)}</div></td>
@@ -156,6 +162,7 @@ function renderReport(container, cfg) {
     )
     .join("");
 
+  const onCf = !!r.alreadyOnCloudflare;
   const blockers = r.blockers.length
     ? r.blockers
         .map(
@@ -164,7 +171,7 @@ function renderReport(container, cfg) {
             <div class="docs">${docLinks(b.docs)}</div></div>`
         )
         .join("")
-    : `<p class="note">Nothing here is a known blocker. Code-level issues (native modules, disk writes) only show up when you scan the repo or run the skill.</p>`;
+    : onCf ? "" : `<p class="note">Nothing here is a known blocker. Code-level issues (native modules, disk writes) only show up when you scan the repo or run the skill.</p>`;
 
   const notes = r.notes.map((n) => `<p class="note">${gloss(rich(n.note))} <span class="docs">${docLinks(n.docs)}</span></p>`).join("");
 
@@ -188,14 +195,15 @@ function renderReport(container, cfg) {
   container.innerHTML = `
     <div class="rep">
       ${cfg.extraHtml || ""}
+      ${onCf ? `<p class="oncf-lead"><span class="dot ok" aria-hidden="true"></span>Your app already runs on Cloudflare, so there's nothing to migrate for hosting.${r.rows.length ? " Below is only what still lives somewhere else." : ""}</p>` : ""}
       <div class="rep-head">
         <div>
           <p class="verdict-line"><span class="v v-${r.verdict.id}">●</span> ${escapeHtml(verdictSentence(r))}</p>
           <div class="meta-pills">
             <span class="chip-s" title="${escapeHtml(r.effortText)}">effort: ${escapeHtml(r.effort)}</span>
-            <span class="chip-s"><span class="dot ok"></span>${r.counts.ok}</span>
-            <span class="chip-s"><span class="dot warn"></span>${r.counts.warn}</span>
-            <span class="chip-s"><span class="dot keep"></span>${r.counts.keep}</span>
+            <span class="chip-s">${dot("ok")}${r.counts.ok}</span>
+            <span class="chip-s">${dot("warn")}${r.counts.warn}</span>
+            <span class="chip-s">${dot("keep")}${r.counts.keep}</span>
           </div>
         </div>
         <div class="rep-actions">
@@ -211,16 +219,16 @@ function renderReport(container, cfg) {
       <div class="map-view" ${view === "map" ? "" : "hidden"}>${mapHtml}</div>
       <div class="list-view" ${view === "list" ? "" : "hidden"}>
         <div class="tbl"><table>
-          <thead><tr><th scope="col"><span class="sr-only">Label</span></th><th scope="col">Part of your app</th><th scope="col">On Cloudflare</th><th scope="col">What to know</th></tr></thead>
+          <thead><tr><th scope="col"><span class="sr-only">Label</span></th><th scope="col">Part of your app</th><th scope="col">${onCf ? "Where it goes" : "On Cloudflare"}</th><th scope="col">What to know</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table></div>
       </div>
 
-      <h4>What will break</h4>
-      ${blockers}
+      ${blockers ? `<h4>${onCf ? "What needs changes" : "What will break"}</h4>${blockers}` : ""}
       ${notes ? `<h4>Also check</h4>${notes}` : ""}
       ${cfg.extraBottom || ""}
 
+      ${onCf ? "" : `
       <h4>Go-live checklist</h4>
       <ol class="checklist">${steps}</ol>
       ${!cfg.sel.registrar ? `<p class="note">${escapeHtml(cfg.registrarHint || "Pick your domain registrar to add its DNS steps.")}</p>` : ""}
@@ -229,6 +237,7 @@ function renderReport(container, cfg) {
       <ul class="rb">${r.rollback.map((x) => `<li>${rich(x)}</li>`).join("")}</ul>
       <div class="docs">${docLinks(r.rollbackDocs)}</div>
 
+      `}
       <p class="rep-foot">Rules v${escapeHtml(r.rulesVersion)}, no AI. No pricing claims: see <a href="${escapeHtml(r.pricing.url)}" target="_blank" rel="noopener">${escapeHtml(r.pricing.title)}</a>. For a check of your actual code, <a href="#skill">run the skill in your repo</a>.</p>
     </div>`;
 

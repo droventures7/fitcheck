@@ -136,12 +136,12 @@
           <div class="tbl"><table>
             <thead><tr><th scope="col"><span class="sr-only">Label</span></th><th scope="col">Part of your app</th><th scope="col">On Cloudflare</th><th scope="col">What to know</th></tr></thead>
             <tbody>
-              <tr><td><span class="dot warn" role="img" aria-label="Needs changes"></span></td><td>Next.js 15 App Router</td><td>Workers via vinext (beta)</td><td>Run <code>npx vinext check</code> first. Small to set up.</td></tr>
-              <tr><td><span class="dot ok" role="img" aria-label="Moves cleanly"></span></td><td>Supabase session <code>middleware.ts</code></td><td>vinext middleware</td><td>Supported. Supabase calls go over HTTPS.</td></tr>
-              <tr><td><span class="dot warn" role="img" aria-label="Needs changes"></span></td><td><code>sharp</code> resize on upload</td><td>Replace</td><td>Native module. Medium.</td></tr>
-              <tr><td><span class="dot warn" role="img" aria-label="Needs changes"></span></td><td>Vercel Cron (daily digest)</td><td>Cron Triggers</td><td>Workers don't read <code>vercel.json</code>. Small to medium.</td></tr>
-              <tr><td><span class="dot keep" role="img" aria-label="Keep where it is"></span></td><td>Supabase Postgres + Auth</td><td>Keep Supabase</td><td>Moving would mean migrating your users. Add the new URLs to Supabase's redirect list.</td></tr>
-              <tr><td><span class="dot keep" role="img" aria-label="Keep where it is"></span></td><td>Resend email</td><td>Keep Resend</td><td>It's an HTTPS API. Keep your email DNS records when you move.</td></tr>
+              <tr><td><span class="dot warn" aria-hidden="true"></span><span class="sr-only">Needs changes</span></td><td>Next.js 15 App Router</td><td>Workers via vinext (beta)</td><td>Run <code>npx vinext check</code> first. Small to set up.</td></tr>
+              <tr><td><span class="dot ok" aria-hidden="true"></span><span class="sr-only">Moves cleanly</span></td><td>Supabase session <code>middleware.ts</code></td><td>vinext middleware</td><td>Supported. Supabase calls go over HTTPS.</td></tr>
+              <tr><td><span class="dot warn" aria-hidden="true"></span><span class="sr-only">Needs changes</span></td><td><code>sharp</code> resize on upload</td><td>Replace</td><td>Native module. Medium.</td></tr>
+              <tr><td><span class="dot warn" aria-hidden="true"></span><span class="sr-only">Needs changes</span></td><td>Vercel Cron (daily digest)</td><td>Cron Triggers</td><td>Workers don't read <code>vercel.json</code>. Small to medium.</td></tr>
+              <tr><td><span class="dot keep" aria-hidden="true"></span><span class="sr-only">Keep where it is</span></td><td>Supabase Postgres + Auth</td><td>Keep Supabase</td><td>Moving would mean migrating your users. Add the new URLs to Supabase's redirect list.</td></tr>
+              <tr><td><span class="dot keep" aria-hidden="true"></span><span class="sr-only">Keep where it is</span></td><td>Resend email</td><td>Keep Resend</td><td>It's an HTTPS API. Keep your email DNS records when you move.</td></tr>
             </tbody>
           </table></div>
           <p class="more"><a href="https://github.com/droventures7/fitcheck/blob/main/examples/sample-report.md">Read the full report →</a></p>
@@ -159,9 +159,9 @@
         <h2 id="labels-title">Three labels, no hype</h2>
         <p class="sub">Every part of your app gets exactly one. When fitcheck can't confirm something works, it says so.</p>
         <div class="labels">
-          <div class="label ok"><span class="dot ok"></span><h3>Moves cleanly</h3><p>Supported today, with config and env vars only.</p><p class="eg">static pages · Hono · Vite SPAs</p></div>
-          <div class="label warn"><span class="dot warn"></span><h3>Needs changes</h3><p>What to change, and roughly how long: small, medium or large.</p><p class="eg">native modules · disk writes · cron</p></div>
-          <div class="label keep"><span class="dot keep"></span><h3>Keep where it is</h3><p>It works fine where it lives. Connect to it from Cloudflare instead of moving data.</p><p class="eg">Supabase · Clerk · Stripe · your Postgres</p></div>
+          <div class="label ok"><span class="dot ok" aria-hidden="true"></span><h3>Moves cleanly</h3><p>Supported today, with config and env vars only.</p><p class="eg">static pages · Hono · Vite SPAs</p></div>
+          <div class="label warn"><span class="dot warn" aria-hidden="true"></span><h3>Needs changes</h3><p>What to change, and roughly how long: small, medium or large.</p><p class="eg">native modules · disk writes · cron</p></div>
+          <div class="label keep"><span class="dot keep" aria-hidden="true"></span><h3>Keep where it is</h3><p>It works fine where it lives. Connect to it from Cloudflare instead of moving data.</p><p class="eg">Supabase · Clerk · Stripe · your Postgres</p></div>
         </div>
       </div>
     </div>
@@ -199,7 +199,7 @@
           A skill that analyzes my current architecture and deploy setup, tells me how it could migrate to Cloudflare, and offers to do it for me.
           <cite>— a founder I surveyed</cite>
         </blockquote>
-        <p><a href="https://dustinohalloran.xyz/developers">Read the survey findings →</a></p>
+        <p><a href="https://github.com/droventures7/fitcheck#why">Read the survey findings →</a></p>
       </div>
     </div>
   </section>
