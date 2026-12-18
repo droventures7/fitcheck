@@ -83,3 +83,9 @@ Notes on anything confusing or slow while building fitcheck and deploying runfit
 - **Mapping on phones** is now a from → to diagram per part, with notes behind a "How" button. Wider screens keep the wire map.
 - **Plan** steps carry a `stage` from the engine (ready, code, test, live). The plan shows stage counts, a progress bar, and the number circle doubles as the done checkbox.
 - **Phone type** goes from 14px to 16px for body text, with headings, steps and notes raised to match.
+
+## 2026-12-17 (later): mobile pass
+
+- **Phones were zooming the whole page out.** The skill and repo panels couldn't shrink below their command line, and hidden glossary pop-ups still took up width, so the page was 466px wide on a 360px phone. Fixed with `min-width: 0` on the panel grid, `display: none` for closed pop-ups, and `overflow-x: clip` on `html` as a backstop.
+- Tap targets are at least about 36 to 46px on phones, dropdown options are 16px with more padding, and helper text is 15px.
+- At 380px and narrower the scorecard tiles stack, and the "more detail" note on the repo toggle is hidden.
