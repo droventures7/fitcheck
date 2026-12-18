@@ -60,3 +60,9 @@ Notes on anything confusing or slow while building fitcheck and deploying runfit
 - **Cost line, checked against the docs.** The Workers pricing page (developers.cloudflare.com/workers/platform/pricing/, read 2026-12-17) says "Requests to static assets are free and unlimited" and that the paid plan has "no additional charges for data transfer (egress) or throughput (bandwidth)". Containers on the same page do charge for egress, so the line only talks about Workers. The source and date sit next to the text in `rules.json` → `cost`, so it's easy to re-check.
 - **Time estimates are deliberately coarse.** Every rule has an hours range, but the report only ever shows a bucket ("An afternoon"). Unanswered questions add the longest thing they could turn out to be, which can stretch "An afternoon" to "An afternoon to about a week" until you answer.
 - **The difficulty bump is blunt.** "One level harder at three or more changes" makes nextjs.org (three small-to-medium changes) Hard. That follows the rule as written; worth revisiting if it feels wrong in practice.
+
+## 2026-12-17 (late): fuller answer lists
+
+- **"Exhaustive" means common cases plus "Something else".** Every list now ends in "Something else" (or "Somewhere else"), which gives an honest "needs a closer look" instead of a guess. New options only say what Cloudflare's docs back up: Python Workers list Django, Flask and FastAPI; Turso, Upstash, Neon and PlanetScale have Cloudflare guides; Hyperdrive covers Postgres and MySQL only, so SQL Server says so.
+- **Repo scan order matters.** The first matching option wins, so specific services (Neon, PlanetScale) sit above plain Postgres and MySQL. `drizzle-orm` and `@prisma/client` no longer count as Postgres, because they work with many databases.
+- **Short names.** Options with examples in brackets have a `short` name for the answer sentence ("your own server" rather than "Your own server or VPS (Hetzner, Linode, OVH)").

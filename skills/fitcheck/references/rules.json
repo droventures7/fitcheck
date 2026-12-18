@@ -297,6 +297,50 @@
     "browser-rendering": {
       "title": "Browser Rendering",
       "url": "https://developers.cloudflare.com/browser-rendering/"
+    },
+    "python": {
+      "title": "Python Workers",
+      "url": "https://developers.cloudflare.com/workers/languages/python/"
+    },
+    "db-integrations": {
+      "title": "Third-party databases",
+      "url": "https://developers.cloudflare.com/workers/databases/third-party-integrations/"
+    },
+    "turso": {
+      "title": "Turso on Workers",
+      "url": "https://developers.cloudflare.com/workers/databases/third-party-integrations/turso/"
+    },
+    "upstash": {
+      "title": "Upstash on Workers",
+      "url": "https://developers.cloudflare.com/workers/databases/third-party-integrations/upstash/"
+    },
+    "neon": {
+      "title": "Neon on Workers",
+      "url": "https://developers.cloudflare.com/workers/databases/third-party-integrations/neon/"
+    },
+    "planetscale": {
+      "title": "PlanetScale on Workers",
+      "url": "https://developers.cloudflare.com/workers/databases/third-party-integrations/planetscale/"
+    },
+    "tcp": {
+      "title": "TCP sockets",
+      "url": "https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/"
+    },
+    "angular": {
+      "title": "Angular on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/angular/"
+    },
+    "tanstack-start": {
+      "title": "TanStack Start on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/"
+    },
+    "more-frameworks": {
+      "title": "More framework guides",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/"
+    },
+    "static-migrations": {
+      "title": "Static site migration guides",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/"
     }
   },
   "dimensions": [
@@ -350,6 +394,42 @@
           "detect": {
             "deps": [
               "next"
+            ]
+          }
+        },
+        {
+          "id": "react-router",
+          "label": "React Router / Remix",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "React Router v7 / Remix app",
+            "target": "Workers with the Cloudflare Vite plugin",
+            "notes": "React Router v7 runs on Workers through the Cloudflare Vite plugin. Older Remix apps may need upgrading first. Small to medium.",
+            "docs": [
+              "react-router"
+            ],
+            "hours": [
+              2,
+              6
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Add the Cloudflare Vite plugin",
+              "detail": "Follow the React Router guide. Changes `vite.config.*` and `package.json`.",
+              "hours": [
+                0.25,
+                0.5
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "react-router",
+              "@react-router/dev",
+              "@remix-run/react"
             ]
           }
         },
@@ -430,6 +510,147 @@
           }
         },
         {
+          "id": "sveltekit",
+          "label": "SvelteKit",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "SvelteKit app",
+            "target": "Workers with @sveltejs/adapter-cloudflare",
+            "notes": "Swap the adapter in `svelte.config.js`. The Worker entry is `.svelte-kit/cloudflare/_worker.js`.",
+            "docs": [
+              "sveltekit"
+            ],
+            "hours": [
+              1,
+              2
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Switch to the Cloudflare adapter",
+              "detail": "Install `@sveltejs/adapter-cloudflare` and set it in `svelte.config.js`.",
+              "hours": [
+                0.25,
+                0.5
+              ]
+            }
+          ],
+          "detect": {
+            "deps": [
+              "@sveltejs/kit"
+            ]
+          }
+        },
+        {
+          "id": "nuxt",
+          "label": "Nuxt",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Nuxt app",
+            "target": "Workers with the Nitro cloudflare preset",
+            "notes": "Set the `cloudflare` preset in `nuxt.config.ts`.",
+            "docs": [
+              "nuxt"
+            ],
+            "hours": [
+              1,
+              2
+            ]
+          },
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Set the Cloudflare preset",
+              "detail": "Changes `nuxt.config.ts`.",
+              "hours": [
+                0.25,
+                0.5
+              ]
+            }
+          ],
+          "detect": {
+            "deps": [
+              "nuxt"
+            ]
+          }
+        },
+        {
+          "id": "angular",
+          "label": "Angular",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Angular app",
+            "target": "Workers (static, or server rendering)",
+            "notes": "A plain Angular app is static files. With server rendering, follow Cloudflare's Angular guide.",
+            "docs": [
+              "angular"
+            ],
+            "hours": [
+              1,
+              2
+            ]
+          },
+          "detect": {
+            "deps": [
+              "@angular/core"
+            ]
+          }
+        },
+        {
+          "id": "tanstack-start",
+          "label": "TanStack Start",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "TanStack Start app",
+            "target": "Workers with the Cloudflare Vite plugin",
+            "notes": "Follow Cloudflare's TanStack Start guide to add the Cloudflare plugin and a Wrangler config.",
+            "docs": [
+              "tanstack-start"
+            ],
+            "hours": [
+              1,
+              2
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@tanstack/react-start",
+              "@tanstack/solid-start"
+            ]
+          }
+        },
+        {
+          "id": "solid-qwik",
+          "label": "SolidStart or Qwik",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "SolidStart or Qwik app",
+            "target": "Workers with the framework's Cloudflare preset",
+            "notes": "Both have Cloudflare setups in Cloudflare's framework guides. Switch the build preset or adapter and test.",
+            "docs": [
+              "more-frameworks"
+            ],
+            "hours": [
+              1,
+              2
+            ]
+          },
+          "short": "your SolidStart or Qwik app",
+          "detect": {
+            "any_deps": [
+              "@solidjs/start",
+              "@builder.io/qwik-city",
+              "@qwik.dev/router"
+            ]
+          }
+        },
+        {
           "id": "vite-spa",
           "label": "Vite + React/Vue (SPA)",
           "row": {
@@ -473,112 +694,41 @@
           }
         },
         {
-          "id": "sveltekit",
-          "label": "SvelteKit",
+          "id": "ssg",
+          "label": "Static site generator (Hugo, Eleventy, Jekyll, Gatsby, Docusaurus)",
           "row": {
-            "label": "warn",
+            "label": "ok",
             "effort": "small",
-            "part": "SvelteKit app",
-            "target": "Workers with @sveltejs/adapter-cloudflare",
-            "notes": "Swap the adapter in `svelte.config.js`. The Worker entry is `.svelte-kit/cloudflare/_worker.js`.",
+            "part": "Static site generator",
+            "target": "Workers static assets",
+            "notes": "The build makes plain files, and those move as they are. Point Workers static assets at the build folder.",
             "docs": [
-              "sveltekit"
+              "static-migrations",
+              "ssg"
             ],
             "hours": [
-              1,
-              2
+              0.5,
+              1
             ]
           },
-          "steps": [
-            {
-              "who": "claude",
-              "title": "Switch to the Cloudflare adapter",
-              "detail": "Install `@sveltejs/adapter-cloudflare` and set it in `svelte.config.js`.",
-              "hours": [
-                0.25,
-                0.5
-              ]
-            }
-          ],
-          "detect": {
-            "deps": [
-              "@sveltejs/kit"
-            ]
-          }
-        },
-        {
-          "id": "react-router",
-          "label": "React Router / Remix",
-          "row": {
-            "label": "warn",
-            "effort": "medium",
-            "part": "React Router v7 / Remix app",
-            "target": "Workers with the Cloudflare Vite plugin",
-            "notes": "React Router v7 runs on Workers through the Cloudflare Vite plugin. Older Remix apps may need upgrading first. Small to medium.",
-            "docs": [
-              "react-router"
-            ],
-            "hours": [
-              2,
-              6
-            ]
+          "steps": [],
+          "config": {
+            "assets_dir": "./",
+            "not_found_handling": "404-page"
           },
-          "steps": [
-            {
-              "who": "claude",
-              "title": "Add the Cloudflare Vite plugin",
-              "detail": "Follow the React Router guide. Changes `vite.config.*` and `package.json`.",
-              "hours": [
-                0.25,
-                0.5
-              ]
-            }
-          ],
           "detect": {
             "any_deps": [
-              "react-router",
-              "@react-router/dev",
-              "@remix-run/react"
-            ]
-          }
-        },
-        {
-          "id": "nuxt",
-          "label": "Nuxt",
-          "row": {
-            "label": "warn",
-            "effort": "small",
-            "part": "Nuxt app",
-            "target": "Workers with the Nitro cloudflare preset",
-            "notes": "Set the `cloudflare` preset in `nuxt.config.ts`.",
-            "docs": [
-              "nuxt"
-            ],
-            "hours": [
-              1,
-              2
+              "@11ty/eleventy",
+              "gatsby",
+              "@docusaurus/core",
+              "vitepress"
             ]
           },
-          "steps": [
-            {
-              "who": "claude",
-              "title": "Set the Cloudflare preset",
-              "detail": "Changes `nuxt.config.ts`.",
-              "hours": [
-                0.25,
-                0.5
-              ]
-            }
-          ],
-          "detect": {
-            "deps": [
-              "nuxt"
-            ]
-          }
+          "short": "your static site"
         },
         {
           "id": "static",
-          "label": "Plain HTML/CSS/JS",
+          "label": "Plain HTML, CSS and JavaScript",
           "row": {
             "label": "ok",
             "effort": "small",
@@ -628,13 +778,13 @@
         },
         {
           "id": "express",
-          "label": "Express API",
+          "label": "Node server (Express, Fastify, Koa, NestJS)",
           "row": {
             "label": "warn",
             "effort": "medium",
-            "part": "Express server",
+            "part": "Node server",
             "target": "Workers with httpServerHandler (cloudflare:node)",
-            "notes": "Express can run on Workers: keep `app.listen` and export `httpServerHandler` from `cloudflare:node`. The real work is in your dependencies: no native modules, no local disk, no in-process timers. Medium or more.",
+            "notes": "Node servers like Express can run on Workers: keep `app.listen` and export `httpServerHandler` from `cloudflare:node`. The real work is in your dependencies: no native modules, no local disk, no in-process timers.",
             "docs": [
               "express",
               "nodejs"
@@ -657,10 +807,14 @@
           ],
           "server": true,
           "detect": {
-            "deps": [
-              "express"
+            "any_deps": [
+              "express",
+              "fastify",
+              "koa",
+              "@nestjs/core"
             ]
-          }
+          },
+          "short": "your Node server"
         },
         {
           "id": "hono",
@@ -686,6 +840,102 @@
               "hono"
             ]
           }
+        },
+        {
+          "id": "python",
+          "label": "Python (Django, Flask, FastAPI)",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "Python app",
+            "target": "Python Workers, or Cloudflare Containers",
+            "notes": "Python Workers support packages like Django, Flask and FastAPI, but not every library works there. If yours don't, Cloudflare Containers can run the app as it is.",
+            "docs": [
+              "python",
+              "containers"
+            ],
+            "hours": [
+              8,
+              24
+            ]
+          },
+          "short": "your Python app"
+        },
+        {
+          "id": "php",
+          "label": "PHP or Laravel",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "PHP app",
+            "target": "Cloudflare Containers, or stay where it is",
+            "notes": "Workers don't run PHP. Cloudflare Containers can run it, or you can keep it on its current host.",
+            "docs": [
+              "containers"
+            ],
+            "hours": [
+              8,
+              24
+            ]
+          },
+          "short": "your PHP app"
+        },
+        {
+          "id": "wordpress",
+          "label": "WordPress",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "WordPress site",
+            "target": "Stay where it is, or turn it into a static site",
+            "notes": "Workers don't run WordPress. You can keep it on its host, or export it to static files if the site doesn't change often.",
+            "docs": [
+              "containers",
+              "static-assets"
+            ],
+            "hours": [
+              8,
+              24
+            ]
+          }
+        },
+        {
+          "id": "rails",
+          "label": "Ruby on Rails",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "Rails app",
+            "target": "Cloudflare Containers, or stay where it is",
+            "notes": "Workers don't run Ruby. Cloudflare Containers can run the app, or you can keep it on its current host.",
+            "docs": [
+              "containers"
+            ],
+            "hours": [
+              8,
+              24
+            ]
+          },
+          "short": "your Rails app"
+        },
+        {
+          "id": "other-lang",
+          "label": "Go, Java, .NET or another server language",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "Server in another language",
+            "target": "Cloudflare Containers, or stay where it is",
+            "notes": "Workers run JavaScript, TypeScript, Python and WebAssembly. A server in another language fits Cloudflare Containers, unless it compiles to WebAssembly.",
+            "docs": [
+              "containers"
+            ],
+            "hours": [
+              8,
+              24
+            ]
+          },
+          "short": "your server"
         },
         {
           "id": "platform",
@@ -723,7 +973,8 @@
               16
             ]
           },
-          "steps": []
+          "steps": [],
+          "short": "your framework"
         }
       ]
     },
@@ -796,8 +1047,125 @@
           }
         },
         {
+          "id": "render",
+          "label": "Render",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Render service",
+            "target": "Workers (request-based) or Cloudflare Containers",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "docs": [
+              "limits",
+              "containers"
+            ],
+            "hours": [
+              4,
+              16
+            ]
+          },
+          "detect": {
+            "files": [
+              "render.yaml"
+            ]
+          }
+        },
+        {
+          "id": "railway",
+          "label": "Railway",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Railway service",
+            "target": "Workers (request-based) or Cloudflare Containers",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "docs": [
+              "limits",
+              "containers"
+            ],
+            "hours": [
+              4,
+              16
+            ]
+          },
+          "detect": {
+            "files": [
+              "railway.json",
+              "railway.toml"
+            ]
+          }
+        },
+        {
+          "id": "fly",
+          "label": "Fly.io",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Fly.io app",
+            "target": "Workers (request-based) or Cloudflare Containers",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "docs": [
+              "limits",
+              "containers"
+            ],
+            "hours": [
+              4,
+              16
+            ]
+          },
+          "detect": {
+            "files": [
+              "fly.toml"
+            ]
+          }
+        },
+        {
+          "id": "heroku",
+          "label": "Heroku",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Heroku app",
+            "target": "Workers (request-based) or Cloudflare Containers",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "docs": [
+              "limits",
+              "containers"
+            ],
+            "hours": [
+              4,
+              16
+            ]
+          },
+          "detect": {
+            "files": [
+              "Procfile"
+            ]
+          }
+        },
+        {
+          "id": "digitalocean",
+          "label": "DigitalOcean (App Platform or Droplets)",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "DigitalOcean app",
+            "target": "Workers (request-based) or Cloudflare Containers",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "docs": [
+              "limits",
+              "containers"
+            ],
+            "hours": [
+              4,
+              16
+            ]
+          },
+          "short": "DigitalOcean"
+        },
+        {
           "id": "container",
-          "label": "Fly / Render / Railway / Docker",
+          "label": "Another container or Docker host",
           "row": {
             "label": "warn",
             "effort": "medium",
@@ -815,12 +1183,171 @@
           },
           "detect": {
             "files": [
-              "fly.toml",
-              "Dockerfile",
-              "render.yaml",
-              "railway.json",
-              "railway.toml",
-              "Procfile"
+              "Dockerfile"
+            ]
+          },
+          "short": "your container host"
+        },
+        {
+          "id": "vps",
+          "label": "Your own server or VPS (Hetzner, Linode, OVH)",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Your own server",
+            "target": "Workers (request-based) or Cloudflare Containers",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "docs": [
+              "limits",
+              "containers"
+            ],
+            "hours": [
+              4,
+              16
+            ]
+          },
+          "short": "your own server"
+        },
+        {
+          "id": "shared",
+          "label": "Shared hosting (cPanel, Hostinger, Bluehost)",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Shared hosting",
+            "target": "Depends on what runs there",
+            "notes": "Plain files move easily. PHP or WordPress on shared hosting needs a closer look, because Workers don't run PHP.",
+            "docs": [
+              "static-assets",
+              "containers"
+            ],
+            "hours": [
+              1,
+              8
+            ]
+          },
+          "short": "shared hosting"
+        },
+        {
+          "id": "aws",
+          "label": "AWS (Amplify, CloudFront, S3, Lambda, EC2)",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "AWS hosting (CloudFront in front)",
+            "target": "Depends on what's behind CloudFront",
+            "notes": "CloudFront sits in front of many setups: static files in S3, Amplify, or servers on EC2/ECS. Static files map to Workers static assets; servers need a closer look. Run the /fitcheck skill in the repo.",
+            "docs": [
+              "static-assets",
+              "containers"
+            ],
+            "hours": [
+              2,
+              16
+            ]
+          },
+          "short": "AWS"
+        },
+        {
+          "id": "gcp",
+          "label": "Google Cloud or Firebase Hosting",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Google Cloud hosting",
+            "target": "Depends on what runs there",
+            "notes": "Firebase Hosting static files map to Workers static assets. Cloud Run or App Engine servers need a closer look, like any container.",
+            "docs": [
+              "static-assets",
+              "containers"
+            ],
+            "hours": [
+              2,
+              16
+            ]
+          },
+          "short": "Google Cloud"
+        },
+        {
+          "id": "azure",
+          "label": "Azure (Static Web Apps, App Service)",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Azure hosting",
+            "target": "Depends on what runs there",
+            "notes": "Static Web Apps files map to Workers static assets. App Service servers need a closer look, like any container.",
+            "docs": [
+              "static-assets",
+              "containers"
+            ],
+            "hours": [
+              2,
+              16
+            ]
+          },
+          "short": "Azure"
+        },
+        {
+          "id": "deno-deploy",
+          "label": "Deno Deploy",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Deno Deploy app",
+            "target": "Workers",
+            "notes": "Code written against web-standard APIs often runs on Workers as it is. Anything using `Deno.*` APIs or Deno KV needs replacing.",
+            "docs": [
+              "migrations",
+              "kv"
+            ],
+            "hours": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "id": "github-pages",
+          "label": "GitHub Pages",
+          "row": {
+            "label": "ok",
+            "effort": "small",
+            "part": "GitHub Pages site",
+            "target": "Workers static assets",
+            "notes": "Static files move as-is. Cloudflare has a GitHub Pages migration guide.",
+            "docs": [
+              "migrations",
+              "ssg"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "files": [
+              "CNAME",
+              ".nojekyll"
+            ]
+          }
+        },
+        {
+          "id": "gitlab-pages",
+          "label": "GitLab Pages",
+          "row": {
+            "label": "ok",
+            "effort": "small",
+            "part": "GitLab Pages site",
+            "target": "Workers static assets",
+            "notes": "Static files move as they are.",
+            "docs": [
+              "migrations",
+              "ssg"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           }
         },
@@ -875,31 +1402,6 @@
           }
         },
         {
-          "id": "github-pages",
-          "label": "GitHub Pages",
-          "row": {
-            "label": "ok",
-            "effort": "small",
-            "part": "GitHub Pages site",
-            "target": "Workers static assets",
-            "notes": "Static files move as-is. Cloudflare has a GitHub Pages migration guide.",
-            "docs": [
-              "migrations",
-              "ssg"
-            ],
-            "hours": [
-              0.25,
-              0.5
-            ]
-          },
-          "detect": {
-            "files": [
-              "CNAME",
-              ".nojekyll"
-            ]
-          }
-        },
-        {
           "id": "site-builder",
           "label": "Site builder (Webflow, Framer, Squarespace, Wix, Shopify)",
           "row": {
@@ -918,27 +1420,8 @@
           }
         },
         {
-          "id": "aws",
-          "label": "AWS (CloudFront, Amplify, S3)",
-          "row": {
-            "label": "warn",
-            "effort": "unknown",
-            "part": "AWS hosting (CloudFront in front)",
-            "target": "Depends on what's behind CloudFront",
-            "notes": "CloudFront sits in front of many setups: static files in S3, Amplify, or servers on EC2/ECS. Static files map to Workers static assets; servers need a closer look. Run the /fitcheck skill in the repo.",
-            "docs": [
-              "static-assets",
-              "containers"
-            ],
-            "hours": [
-              2,
-              16
-            ]
-          }
-        },
-        {
           "id": "none",
-          "label": "Not hosted yet",
+          "label": "Not online yet",
           "row": null
         },
         {
@@ -957,7 +1440,8 @@
               2,
               16
             ]
-          }
+          },
+          "short": "your current host"
         }
       ]
     },
@@ -995,8 +1479,44 @@
           }
         },
         {
+          "id": "neon",
+          "label": "Neon",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Neon",
+            "target": "Keep it, connect through Hyperdrive or Neon's driver",
+            "notes": "Keep your database. Connect through Hyperdrive, or use Neon's serverless driver as in Cloudflare's Neon guide.",
+            "docs": [
+              "neon",
+              "hyperdrive"
+            ],
+            "hours": [
+              0.5,
+              1
+            ]
+          },
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create a Hyperdrive config",
+              "cmd": "npx wrangler hyperdrive create my-db --connection-string=\"<your Postgres URL>\"",
+              "detail": "Paste the connection string in your terminal, not in a config file. Add the binding it prints to `wrangler.jsonc`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "@neondatabase/serverless"
+            ]
+          }
+        },
+        {
           "id": "postgres",
-          "label": "Postgres (Neon, RDS, Railway…)",
+          "label": "Postgres (RDS, CockroachDB, self-hosted)",
           "row": {
             "label": "keep",
             "effort": "small",
@@ -1028,16 +1548,50 @@
             "any_deps": [
               "pg",
               "postgres",
-              "@neondatabase/serverless",
-              "@vercel/postgres",
-              "drizzle-orm",
-              "@prisma/client"
+              "@vercel/postgres"
+            ]
+          },
+          "short": "Postgres"
+        },
+        {
+          "id": "planetscale",
+          "label": "PlanetScale",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "PlanetScale",
+            "target": "Keep it, connect through Hyperdrive",
+            "notes": "Keep your database. Connect through Hyperdrive, or use PlanetScale's driver as in Cloudflare's PlanetScale guide.",
+            "docs": [
+              "planetscale",
+              "hd-mysql"
+            ],
+            "hours": [
+              0.5,
+              1
+            ]
+          },
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create a Hyperdrive config",
+              "cmd": "npx wrangler hyperdrive create my-db --connection-string=\"<your MySQL URL>\"",
+              "detail": "Add the binding it prints to `wrangler.jsonc`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "@planetscale/database"
             ]
           }
         },
         {
           "id": "mysql",
-          "label": "MySQL / PlanetScale",
+          "label": "MySQL",
           "row": {
             "label": "keep",
             "effort": "small",
@@ -1067,8 +1621,102 @@
           ],
           "detect": {
             "any_deps": [
-              "mysql2",
-              "@planetscale/database"
+              "mysql2"
+            ]
+          }
+        },
+        {
+          "id": "d1",
+          "label": "Cloudflare D1",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Cloudflare D1",
+            "target": "Keep it",
+            "notes": "It's already on Cloudflare. Add the D1 binding to the new Worker's config.",
+            "docs": [
+              "d1"
+            ],
+            "hours": [
+              0.1,
+              0.25
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@cloudflare/d1"
+            ]
+          }
+        },
+        {
+          "id": "turso",
+          "label": "Turso or libSQL",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Turso",
+            "target": "Keep it",
+            "notes": "Keep your database and connect over HTTP, as in Cloudflare's Turso guide.",
+            "docs": [
+              "turso"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@libsql/client"
+            ]
+          }
+        },
+        {
+          "id": "upstash",
+          "label": "Upstash Redis",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Upstash Redis",
+            "target": "Keep it",
+            "notes": "Keep it. Upstash's HTTP client works on Workers, as in Cloudflare's Upstash guide.",
+            "docs": [
+              "upstash"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@upstash/redis"
+            ]
+          }
+        },
+        {
+          "id": "redis",
+          "label": "Redis (self-hosted or Redis Cloud)",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Redis",
+            "target": "Keep Redis, check the connection",
+            "notes": "Keep the data. Test your Redis client over TCP sockets, or move to an HTTP-based Redis like Upstash.",
+            "docs": [
+              "tcp",
+              "upstash"
+            ],
+            "hours": [
+              2,
+              6
+            ]
+          },
+          "short": "Redis",
+          "detect": {
+            "any_deps": [
+              "redis",
+              "ioredis"
             ]
           }
         },
@@ -1159,7 +1807,125 @@
               "firebase",
               "firebase-admin"
             ]
+          },
+          "short": "Firestore"
+        },
+        {
+          "id": "dynamodb",
+          "label": "DynamoDB",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "DynamoDB",
+            "target": "Keep it, check the AWS SDK",
+            "notes": "Keep the database. Test the AWS SDK on Workers with Node.js compatibility turned on.",
+            "docs": [
+              "nodejs"
+            ],
+            "hours": [
+              1,
+              3
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@aws-sdk/client-dynamodb",
+              "@aws-sdk/lib-dynamodb"
+            ]
           }
+        },
+        {
+          "id": "convex",
+          "label": "Convex",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Convex",
+            "target": "Keep it",
+            "notes": "It's a hosted service your app calls over the internet. Keep it and add the new address where Convex asks for one.",
+            "docs": [
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "deps": [
+              "convex"
+            ]
+          }
+        },
+        {
+          "id": "hosted-api-db",
+          "label": "Airtable, Notion or Google Sheets",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Hosted data service",
+            "target": "Keep it",
+            "notes": "Your app reads it over an HTTPS API, which works the same from Workers. Move the API keys to secrets.",
+            "docs": [
+              "secrets"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "short": "your hosted data",
+          "detect": {
+            "any_deps": [
+              "airtable",
+              "@notionhq/client"
+            ]
+          }
+        },
+        {
+          "id": "mssql",
+          "label": "SQL Server",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "SQL Server",
+            "target": "Keep it, check the connection",
+            "notes": "Hyperdrive covers Postgres and MySQL, not SQL Server. Test your driver over TCP sockets, or put a small API in front of the database.",
+            "docs": [
+              "tcp",
+              "hyperdrive"
+            ],
+            "hours": [
+              2,
+              8
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "mssql",
+              "tedious"
+            ]
+          }
+        },
+        {
+          "id": "other",
+          "label": "Something else",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Database",
+            "target": "Check whether it connects over HTTP, Postgres or MySQL",
+            "notes": "fitcheck has no rule for this database. If it has an HTTP API or speaks Postgres or MySQL, it can usually stay where it is.",
+            "docs": [
+              "db-integrations",
+              "hyperdrive"
+            ],
+            "hours": [
+              1,
+              8
+            ]
+          },
+          "short": "your database"
         }
       ]
     },
@@ -1247,6 +2013,175 @@
           }
         },
         {
+          "id": "auth0",
+          "label": "Auth0",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Auth0",
+            "target": "Keep it",
+            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@auth0/nextjs-auth0",
+              "@auth0/auth0-react",
+              "auth0"
+            ]
+          }
+        },
+        {
+          "id": "firebase-auth",
+          "label": "Firebase Auth",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Firebase Auth",
+            "target": "Keep it",
+            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          }
+        },
+        {
+          "id": "cognito",
+          "label": "Amazon Cognito",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Amazon Cognito",
+            "target": "Keep it",
+            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "amazon-cognito-identity-js",
+              "@aws-sdk/client-cognito-identity-provider"
+            ]
+          }
+        },
+        {
+          "id": "workos",
+          "label": "WorkOS",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "WorkOS",
+            "target": "Keep it",
+            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@workos-inc/node",
+              "@workos-inc/authkit-nextjs"
+            ]
+          }
+        },
+        {
+          "id": "kinde",
+          "label": "Kinde",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Kinde",
+            "target": "Keep it",
+            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "@kinde-oss/kinde-auth-nextjs",
+              "@kinde-oss/kinde-typescript-sdk"
+            ]
+          }
+        },
+        {
+          "id": "stytch",
+          "label": "Stytch",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Stytch",
+            "target": "Keep it",
+            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "detect": {
+            "any_deps": [
+              "stytch",
+              "@stytch/nextjs"
+            ]
+          }
+        },
+        {
+          "id": "better-auth",
+          "label": "Better Auth",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Better Auth",
+            "target": "Keep it, check its database",
+            "notes": "Better Auth is TypeScript and runs in your app. The work is pointing it at a database that works from Workers, like D1 or one through Hyperdrive.",
+            "docs": [
+              "d1",
+              "hyperdrive"
+            ],
+            "hours": [
+              1,
+              3
+            ]
+          },
+          "detect": {
+            "deps": [
+              "better-auth"
+            ]
+          }
+        },
+        {
           "id": "authjs",
           "label": "Auth.js / NextAuth",
           "row": {
@@ -1272,7 +2207,7 @@
         },
         {
           "id": "custom",
-          "label": "Custom (JWT, bcrypt)",
+          "label": "Custom (JWT, bcrypt, Passport)",
           "row": {
             "label": "warn",
             "effort": "small",
@@ -1312,15 +2247,16 @@
               "jsonwebtoken",
               "passport"
             ]
-          }
+          },
+          "short": "your own sign-in code"
         },
         {
-          "id": "firebase-auth",
-          "label": "Firebase Auth / Auth0",
+          "id": "keycloak",
+          "label": "Keycloak or another self-hosted login",
           "row": {
             "label": "keep",
             "effort": "small",
-            "part": "Hosted auth (Firebase Auth / Auth0)",
+            "part": "Self-hosted login",
             "target": "Keep it",
             "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
             "docs": [
@@ -1332,10 +2268,23 @@
               0.5
             ]
           },
-          "detect": {
-            "any_deps": [
-              "@auth0/nextjs-auth0",
-              "@auth0/auth0-react"
+          "short": "your self-hosted login"
+        },
+        {
+          "id": "cf-access",
+          "label": "Cloudflare Access",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Cloudflare Access",
+            "target": "Keep it",
+            "notes": "It's already on Cloudflare. Add the new address to the Access application.",
+            "docs": [
+              "custom-domains"
+            ],
+            "hours": [
+              0.1,
+              0.25
             ]
           }
         },
@@ -1378,6 +2327,25 @@
               "gotrue-js"
             ]
           }
+        },
+        {
+          "id": "other",
+          "label": "Something else",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Sign-in",
+            "target": "Check how it works on Workers",
+            "notes": "fitcheck has no rule for this. Hosted sign-in services usually stay as they are. Sign-in code inside your app needs its libraries checked.",
+            "docs": [
+              "nodejs"
+            ],
+            "hours": [
+              1,
+              8
+            ]
+          },
+          "short": "your sign-in setup"
         }
       ]
     },
@@ -1410,62 +2378,8 @@
           }
         },
         {
-          "id": "local-disk",
-          "label": "Local disk / volume",
-          "row": {
-            "label": "warn",
-            "effort": "medium",
-            "part": "Files saved to local disk",
-            "target": "R2",
-            "notes": "Workers have an in-memory file system: `/tmp` is writable but only lasts for one request. Anything that saves files to read later must go to R2 or your storage provider.",
-            "docs": [
-              "fs",
-              "r2"
-            ],
-            "hours": [
-              2,
-              6
-            ]
-          },
-          "blockers": [
-            {
-              "title": "Files saved to disk disappear",
-              "effort": "medium",
-              "what": "Uploaded or generated files are gone on the next request.",
-              "why": "Workers don't have a persistent disk. `/tmp` is per request and counts against memory.",
-              "fix": "Stream uploads straight to R2 (or your storage provider). Replace `multer({ dest })` with `request.formData()`.",
-              "docs": [
-                "fs",
-                "r2"
-              ],
-              "hours": [
-                2,
-                6
-              ]
-            }
-          ],
-          "steps": [
-            {
-              "who": "you",
-              "title": "Create an R2 bucket",
-              "cmd": "npx wrangler r2 bucket create my-files",
-              "detail": "Add the binding to `wrangler.jsonc`.",
-              "hours": [
-                0.1,
-                0.25
-              ]
-            }
-          ],
-          "detect": {
-            "any_deps": [
-              "multer",
-              "formidable"
-            ]
-          }
-        },
-        {
           "id": "s3",
-          "label": "S3",
+          "label": "Amazon S3",
           "row": {
             "label": "keep",
             "effort": "small",
@@ -1484,6 +2398,108 @@
           "detect": {
             "any_deps": [
               "@aws-sdk/client-s3"
+            ]
+          }
+        },
+        {
+          "id": "s3-compatible",
+          "label": "S3-compatible (Backblaze B2, DigitalOcean Spaces, Wasabi)",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "S3-compatible storage",
+            "target": "Keep S3, or R2 later",
+            "notes": "The AWS SDK keeps working against S3. R2 has an S3-compatible API if you move later; moving existing files is a separate data move.",
+            "docs": [
+              "r2",
+              "r2-s3"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "short": "your S3-compatible storage"
+        },
+        {
+          "id": "r2",
+          "label": "Cloudflare R2",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Cloudflare R2",
+            "target": "Keep it",
+            "notes": "It's already on Cloudflare. Add the R2 binding to the new Worker's config.",
+            "docs": [
+              "r2"
+            ],
+            "hours": [
+              0.1,
+              0.25
+            ]
+          }
+        },
+        {
+          "id": "gcs",
+          "label": "Google Cloud Storage",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Google Cloud Storage",
+            "target": "Keep it",
+            "notes": "Keep it. Test Google's SDK on Workers, or call the storage API over HTTPS.",
+            "docs": [
+              "nodejs"
+            ],
+            "hours": [
+              0.5,
+              2
+            ]
+          },
+          "detect": {
+            "deps": [
+              "@google-cloud/storage"
+            ]
+          }
+        },
+        {
+          "id": "azure-blob",
+          "label": "Azure Blob Storage",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Azure Blob Storage",
+            "target": "Keep it",
+            "notes": "Keep it. Test Azure's SDK on Workers, or call the storage API over HTTPS.",
+            "docs": [
+              "nodejs"
+            ],
+            "hours": [
+              0.5,
+              2
+            ]
+          },
+          "detect": {
+            "deps": [
+              "@azure/storage-blob"
+            ]
+          }
+        },
+        {
+          "id": "firebase-storage",
+          "label": "Firebase Storage",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Firebase Storage",
+            "target": "Keep it",
+            "notes": "Keep it and add the new domain to Firebase's allowed domains.",
+            "docs": [
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           }
         },
@@ -1581,7 +2597,7 @@
         },
         {
           "id": "hosted-media",
-          "label": "Cloudinary / UploadThing",
+          "label": "Cloudinary, UploadThing or ImageKit",
           "row": {
             "label": "keep",
             "effort": "small",
@@ -1602,7 +2618,107 @@
               "uploadthing",
               "next-cloudinary"
             ]
+          },
+          "short": "your media service"
+        },
+        {
+          "id": "video",
+          "label": "Video hosting (Mux, Bunny, Vimeo)",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Video hosting",
+            "target": "Keep it",
+            "notes": "It's a hosted service. Keep it and add the new domain to any allow-lists.",
+            "docs": [
+              "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "short": "your video hosting",
+          "detect": {
+            "any_deps": [
+              "@mux/mux-node",
+              "@mux/mux-player-react"
+            ]
           }
+        },
+        {
+          "id": "local-disk",
+          "label": "Files on the server's disk",
+          "row": {
+            "label": "warn",
+            "effort": "medium",
+            "part": "Files saved to local disk",
+            "target": "R2",
+            "notes": "Workers have an in-memory file system: `/tmp` is writable but only lasts for one request. Anything that saves files to read later must go to R2 or your storage provider.",
+            "docs": [
+              "fs",
+              "r2"
+            ],
+            "hours": [
+              2,
+              6
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Files saved to disk disappear",
+              "effort": "medium",
+              "what": "Uploaded or generated files are gone on the next request.",
+              "why": "Workers don't have a persistent disk. `/tmp` is per request and counts against memory.",
+              "fix": "Stream uploads straight to R2 (or your storage provider). Replace `multer({ dest })` with `request.formData()`.",
+              "docs": [
+                "fs",
+                "r2"
+              ],
+              "hours": [
+                2,
+                6
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "who": "you",
+              "title": "Create an R2 bucket",
+              "cmd": "npx wrangler r2 bucket create my-files",
+              "detail": "Add the binding to `wrangler.jsonc`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
+            }
+          ],
+          "detect": {
+            "any_deps": [
+              "multer",
+              "formidable"
+            ]
+          },
+          "short": "files on disk"
+        },
+        {
+          "id": "other",
+          "label": "Something else",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "File storage",
+            "target": "Check how your app reaches it",
+            "notes": "fitcheck has no rule for this. If it's a hosted service with an HTTPS API, it usually stays as it is. Files on a server need moving.",
+            "docs": [
+              "r2"
+            ],
+            "hours": [
+              1,
+              8
+            ]
+          },
+          "short": "your file storage"
         }
       ]
     },
@@ -1617,7 +2733,7 @@
         },
         {
           "id": "platform-cron",
-          "label": "Vercel Cron / Netlify scheduled",
+          "label": "My host's scheduler (Vercel, Netlify, Render, Heroku)",
           "row": {
             "label": "warn",
             "effort": "small",
@@ -1652,11 +2768,66 @@
           "detect": {
             "vercel_json_key": "crons",
             "netlify_toml_has": "schedule"
+          },
+          "short": "your host's scheduled jobs"
+        },
+        {
+          "id": "crontab",
+          "label": "Crontab on a server",
+          "row": {
+            "label": "warn",
+            "effort": "small",
+            "part": "Crontab on a server",
+            "target": "Cron Triggers",
+            "notes": "Add the schedule to `triggers.crons` and call your job from a `scheduled()` handler. On the Free plan, one run has a low cap on outgoing requests: check limits if a job loops over many users.",
+            "docs": [
+              "cron",
+              "limits"
+            ],
+            "hours": [
+              1,
+              2
+            ]
+          },
+          "blockers": [
+            {
+              "title": "Scheduled jobs stop running",
+              "effort": "small",
+              "what": "Your cron job silently stops after the move.",
+              "why": "A crontab belongs to a server, and Workers don't have one.",
+              "fix": "Add each schedule to `triggers.crons` in the Wrangler config and run the same code from a `scheduled()` handler.",
+              "docs": [
+                "cron"
+              ],
+              "hours": [
+                1,
+                2
+              ]
+            }
+          ],
+          "short": "your server's crontab"
+        },
+        {
+          "id": "gh-actions",
+          "label": "GitHub Actions on a schedule",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "GitHub Actions schedule",
+            "target": "Keep it",
+            "notes": "It runs on GitHub, not your host. Keep it and update any addresses it calls.",
+            "docs": [
+              "workers-dev"
+            ],
+            "hours": [
+              0.1,
+              0.25
+            ]
           }
         },
         {
           "id": "in-process",
-          "label": "node-cron / setInterval",
+          "label": "Timers in the app (node-cron, setInterval)",
           "row": {
             "label": "warn",
             "effort": "medium",
@@ -1695,11 +2866,12 @@
               "node-schedule",
               "agenda"
             ]
-          }
+          },
+          "short": "timers in the app"
         },
         {
           "id": "queue",
-          "label": "Job queue (BullMQ, Redis)",
+          "label": "Job queue (BullMQ, Redis, SQS, RabbitMQ)",
           "row": {
             "label": "warn",
             "effort": "medium",
@@ -1720,11 +2892,12 @@
               "bull",
               "bee-queue"
             ]
-          }
+          },
+          "short": "your job queue"
         },
         {
           "id": "hosted-jobs",
-          "label": "Inngest / Trigger.dev / QStash",
+          "label": "Inngest, Trigger.dev or QStash",
           "row": {
             "label": "keep",
             "effort": "small",
@@ -1746,7 +2919,27 @@
               "@trigger.dev/sdk",
               "@upstash/qstash"
             ]
-          }
+          },
+          "short": "your job service"
+        },
+        {
+          "id": "automations",
+          "label": "Zapier, Make or n8n",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Automation tool",
+            "target": "Keep it",
+            "notes": "These call your app over the internet. Keep them and point any webhooks at the new address.",
+            "docs": [
+              "workers-dev"
+            ],
+            "hours": [
+              0.25,
+              0.5
+            ]
+          },
+          "short": "your automations"
         },
         {
           "id": "long-running",
@@ -1791,7 +2984,54 @@
               "pdfkit",
               "@ffmpeg-installer/ffmpeg"
             ]
+          },
+          "short": "long jobs"
+        },
+        {
+          "id": "python-worker",
+          "label": "Celery or another Python worker",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "Python background worker",
+            "target": "Queues and Python Workers, or stay where it is",
+            "notes": "Long-running Python workers don't map straight onto Workers. Rewrite jobs as Queue consumers, or keep the worker where it is.",
+            "docs": [
+              "queues",
+              "python"
+            ],
+            "hours": [
+              8,
+              24
+            ]
+          },
+          "short": "your Python worker",
+          "detect": {
+            "deps": [
+              "celery"
+            ]
           }
+        },
+        {
+          "id": "other",
+          "label": "Something else",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "Background jobs",
+            "target": "Cron Triggers, Queues or Workflows",
+            "notes": "fitcheck has no rule for this. Scheduled work fits Cron Triggers, background work fits Queues, and multi-step jobs fit Workflows.",
+            "docs": [
+              "cron",
+              "queues",
+              "workflows"
+            ],
+            "hours": [
+              1,
+              8
+            ]
+          },
+          "short": "your background jobs"
         }
       ]
     },
@@ -2466,7 +3706,7 @@
       },
       {
         "name": "Fly.io",
-        "maps_to": "container",
+        "maps_to": "fly",
         "headers": {
           "fly-request-id": "",
           "server": "^fly/"
@@ -2474,7 +3714,7 @@
       },
       {
         "name": "Render",
-        "maps_to": "container",
+        "maps_to": "render",
         "headers": {
           "rndr-id": "",
           "x-render-origin-server": ""
@@ -2482,7 +3722,7 @@
       },
       {
         "name": "Railway",
-        "maps_to": "container",
+        "maps_to": "railway",
         "headers": {
           "x-railway-request-id": "",
           "server": "railway"
@@ -2490,7 +3730,7 @@
       },
       {
         "name": "Heroku",
-        "maps_to": "container",
+        "maps_to": "heroku",
         "headers": {
           "via": "vegur"
         }
@@ -2655,7 +3895,7 @@
       },
       {
         "name": "Gatsby",
-        "maps_to": "static",
+        "maps_to": "ssg",
         "html": [
           "<meta[^>]+generator[^>]+gatsby",
           "id=\"___gatsby\""
@@ -2663,42 +3903,42 @@
       },
       {
         "name": "Docusaurus",
-        "maps_to": "static",
+        "maps_to": "ssg",
         "html": [
           "<meta[^>]+generator[^>]+docusaurus"
         ]
       },
       {
         "name": "Hugo",
-        "maps_to": "static",
+        "maps_to": "ssg",
         "html": [
           "<meta[^>]+generator[^>]+hugo"
         ]
       },
       {
         "name": "Jekyll",
-        "maps_to": "static",
+        "maps_to": "ssg",
         "html": [
           "<meta[^>]+generator[^>]+jekyll"
         ]
       },
       {
         "name": "Eleventy",
-        "maps_to": "static",
+        "maps_to": "ssg",
         "html": [
           "<meta[^>]+generator[^>]+eleventy"
         ]
       },
       {
         "name": "VitePress",
-        "maps_to": "static",
+        "maps_to": "ssg",
         "html": [
           "<meta[^>]+generator[^>]+vitepress"
         ]
       },
       {
         "name": "WordPress",
-        "maps_to": "other",
+        "maps_to": "wordpress",
         "headers": {
           "x-powered-by": "wordpress|wp engine",
           "link": "wp-json"
@@ -2741,7 +3981,7 @@
       {
         "name": "Auth0",
         "dim": "auth",
-        "maps_to": "firebase-auth",
+        "maps_to": "auth0",
         "html": [
           "[a-z0-9-]+\\.auth0\\.com",
           "cdn\\.auth0\\.com"

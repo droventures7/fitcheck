@@ -128,6 +128,8 @@ function dropdown({ labelId, options, value, onChange }) {
 
   let cur = value;
   let active = 0;
+  let typed = "";
+  let typedAt = 0;
   const indexOf = (v) => Math.max(0, items.findIndex((li) => li.dataset.value === v));
   const paintButton = () => (btn.innerHTML = `<span class="dd-val">${escapeHtml(items[indexOf(cur)].textContent)}</span>${CHEV}`);
   const paintList = () => {
@@ -143,6 +145,7 @@ function dropdown({ labelId, options, value, onChange }) {
   const open = () => {
     list.hidden = false;
     btn.setAttribute("aria-expanded", "true");
+    typed = "";
     active = indexOf(cur);
     paintList();
     list.focus();
@@ -176,10 +179,16 @@ function dropdown({ labelId, options, value, onChange }) {
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); return choose(active); }
     else if (e.key === "Escape") { e.preventDefault(); return close(true); }
     else if (e.key === "Tab") return close(false);
-    else if (e.key.length === 1 && /\S/.test(e.key)) {
-      const k = e.key.toLowerCase();
-      const order = [...items.slice(active + 1), ...items.slice(0, active + 1)];
-      const hit = order.find((li) => li.textContent.toLowerCase().startsWith(k));
+    else if (e.key.length === 1 && (/\S/.test(e.key) || typed)) {
+      // Type-ahead: letters typed close together build a word ("ren" finds Render). Repeating one letter cycles.
+      const now = Date.now();
+      typed = now - typedAt < 700 ? typed + e.key.toLowerCase() : e.key.toLowerCase();
+      typedAt = now;
+      const same = [...typed].every((c) => c === typed[0]);
+      const query = same ? typed[0] : typed;
+      const from = same ? active + 1 : active;
+      const order = [...items.slice(from), ...items.slice(0, from)];
+      const hit = order.find((li) => li.textContent.toLowerCase().startsWith(query));
       if (hit) active = items.indexOf(hit);
     } else return;
     e.preventDefault();
@@ -262,7 +271,11 @@ function plainAnswer(r, sel, ctx) {
   if (state.site && state.site.self) return { word: "Yes", tone: "ok", sentence: "This is fitcheck. It runs on Cloudflare Workers." };
   const nameOf = (row) => {
     const k = known(row.dimension);
-    return k && k.maps_to === sel[row.dimension] && k.value ? k.value : row.choice;
+    if (k && k.maps_to === sel[row.dimension] && k.value) return k.value;
+    // Picked from a list: use the option's short name, or its label without the examples in brackets.
+    const dim = rules.dimensions.find((d) => d.id === row.dimension);
+    const opt = dim && dim.options.find((o) => o.id === sel[row.dimension]);
+    return (opt && opt.short) || row.choice.replace(/\s*\([^)]*\)/g, "");
   };
   const builder = state.site && state.site.hosting && state.site.hosting.status === "found" ? state.site.hosting.value : "a site builder";
   const changes = [];
