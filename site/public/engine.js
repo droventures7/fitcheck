@@ -48,6 +48,7 @@ export function evaluate(rules, sel, opts = {}) {
         target: opt.row.target,
         notes: opt.row.notes,
         evidence: (opts.evidence && opts.evidence[dim.id]) || null,
+        hours: opt.row.hours || null,
         docs: docList(rules, opt.row.docs),
       });
     }
@@ -73,7 +74,7 @@ export function evaluate(rules, sel, opts = {}) {
       dimension: "signal:" + def.id, dimensionLabel: "Code", choice: "found in package.json",
       label: def.row.label, emoji: label.emoji, labelName: label.name,
       effort: def.row.effort, part: fill(def.row.part), target: def.row.target, notes: def.row.notes,
-      evidence: ["package.json"], docs: docList(rules, def.row.docs),
+      evidence: ["package.json"], hours: def.row.hours || null, docs: docList(rules, def.row.docs),
     });
     blockers.push(withDocs(rules, { ...def.blocker, title: fill(def.blocker.title) }));
   }
@@ -116,7 +117,7 @@ export function evaluate(rules, sel, opts = {}) {
   if (fw) (fw.steps || []).forEach(push);
   optionSteps.forEach((s) => steps.push(s));
   // One step per known problem, so the plan reads on its own.
-  for (const b of blockers) steps.push({ who: "claude", title: b.title, detail: b.fix, effort: b.effort, docs: b.docs });
+  for (const b of blockers) steps.push({ who: "claude", title: b.title, detail: b.fix, effort: b.effort, hours: b.hours, docs: b.docs });
   push(p.secrets);
   push(fw && fw.dev_cmd ? { ...p.test_local, cmd: fw.dev_cmd } : p.test_local);
   push(fw && fw.deploy_cmd ? { ...p.deploy, cmd: fw.deploy_cmd } : p.deploy);
@@ -172,7 +173,7 @@ function alreadyOnCloudflare(rules, sel, chosen, allRows, allBlockers, notes, ct
       dimension: "dns", dimensionLabel: "DNS", choice: ctx.dnsProvider, label: "keep", emoji: keep.emoji, labelName: keep.name,
       effort: null, part: `DNS at ${ctx.dnsProvider}`, target: `Stays at ${ctx.dnsProvider}, or move to Cloudflare DNS`,
       notes: "Your app already runs on Cloudflare, so this is optional. Moving nameservers to Cloudflare lets you proxy and cache in front of the app.",
-      evidence: null, docs: docList(rules, ["custom-domains"]),
+      evidence: null, hours: [0, 0], docs: docList(rules, ["custom-domains"]),
     });
   }
   const blockers = allBlockers.filter((b) => ELSEWHERE_DIMS.includes(b.dimension));
@@ -184,7 +185,7 @@ function alreadyOnCloudflare(rules, sel, chosen, allRows, allBlockers, notes, ct
   // The plan covers only parts that need changes. Everything else stays where it is.
   const steps = rows.filter((r) => r.label === "warn").map((r, i) => {
     const b = blockers.find((x) => x.dimension === r.dimension);
-    return { n: i + 1, who: "you", title: `Change ${r.choice}`, detail: b ? b.fix : r.notes, docs: b ? b.docs : r.docs };
+    return { n: i + 1, who: "you", title: `Change ${r.choice}`, detail: b ? b.fix : r.notes, hours: r.hours, docs: b ? b.docs : r.docs };
   });
   const n = rows.length;
   const summary = n
@@ -211,6 +212,74 @@ function alreadyOnCloudflare(rules, sel, chosen, allRows, allBlockers, notes, ct
     pricing: rules.docs.pricing,
     docsUsed: uniqueDocs([...rows.flatMap((r) => r.docs), ...blockers.flatMap((b) => b.docs)]),
   };
+}
+
+// Rough time and difficulty, from the hour ranges in rules.json. Rules only.
+// unanswered: dimensions the person hasn't answered yet (e.g. ["host", "database"]); they stretch the upper end.
+export function estimate(rules, report, unanswered = []) {
+  const e = rules.estimate;
+  const level = ["Easy", "Medium", "Hard"];
+  let min = 0, max = 0;
+  const warn = [];
+  for (const r of report.rows) {
+    if (report.alreadyOnCloudflare && r.label !== "warn") continue; // already connected
+    const h = r.hours || [0, 0];
+    min += h[0];
+    max += h[1];
+    if (r.label === "warn") warn.push(r);
+  }
+  const ctx = report.context || {};
+  const reg = report.selection.registrar;
+  let dnsWait = false;
+  if (!report.alreadyOnCloudflare && reg && reg !== "none") {
+    const d = ctx.dnsCloudflare || reg === "cloudflare" ? e.dns_on_cloudflare : e.dns_move;
+    min += d[0];
+    max += d[1];
+    dnsWait = !(ctx.dnsCloudflare || reg === "cloudflare");
+  }
+  // Unanswered questions: add the longest thing each could turn out to be.
+  const stretch = [];
+  let wideMax = max;
+  for (const dim of unanswered) {
+    if (!e.widen_for[dim]) continue;
+    const opts = (rules.dimensions.find((d) => d.id === dim) || { options: [] }).options;
+    const extra = Math.max(0, ...opts.map((o) => (o.row && o.row.hours ? o.row.hours[1] : 0)));
+    if (extra > 0) { wideMax += extra; stretch.push(e.widen_for[dim]); }
+  }
+  const bucket = (h) => e.buckets.findIndex((b) => b.max === null || h <= b.max);
+  const lo = bucket((min + max) / 2);
+  const hi = bucket((min + wideMax) / 2);
+  const time = hi > lo ? `${e.buckets[lo].label} to ${e.buckets[hi].label.charAt(0).toLowerCase()}${e.buckets[hi].label.slice(1)}` : e.buckets[lo].label;
+
+  let d = 0;
+  for (const r of warn) d = Math.max(d, level.indexOf(e.difficulty[r.effort] || "Medium"));
+  for (const b of report.blockers) d = Math.max(d, level.indexOf(e.difficulty[b.effort] || "Medium"));
+  if (warn.length >= e.bump_at_needs_changes) d = Math.min(2, d + 1);
+  return {
+    hours: [min, max],
+    wideMax,
+    time,
+    difficulty: level[d],
+    dnsWait,
+    stretch,
+    stretchNote: stretch.length ? `Could take longer depending on ${listWords(stretch)}.` : "",
+  };
+}
+
+function listWords(list) {
+  return list.length <= 1 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
+}
+
+// Rough time for one step, in words. [0.1, 0.25] → "5 to 15 minutes".
+export function stepTime(step) {
+  if (step.wait) return step.wait;
+  if (!step.hours) return "";
+  const [a, b] = step.hours;
+  const part = (h) => (h < 1 ? { n: Math.max(5, Math.round((h * 60) / 5) * 5), u: "minutes" } : h < 8 ? { n: +h.toFixed(1).replace(/\.0$/, ""), u: "hours" } : { n: +(h / 8).toFixed(1).replace(/\.0$/, ""), u: "days" });
+  const x = part(a), y = part(b);
+  const unit = (p) => (p.n === 1 ? p.u.slice(0, -1) : p.u);
+  if (x.u === y.u) return x.n === y.n ? `About ${x.n} ${unit(y)}` : `About ${x.n} to ${y.n} ${unit(y)}`;
+  return `About ${x.n} ${unit(x)} to ${y.n} ${unit(y)}`;
 }
 
 // Repo scan: map files found in a repo to a selection, using each option's `detect` hints.
@@ -288,6 +357,7 @@ export function toMarkdown(rules, report, meta = {}) {
     ""
   );
   if (meta.answer) out.push(`## ${meta.answer.word}`, "", meta.answer.sentence, "");
+  if (meta.estimate) out.push(`**Time:** ${meta.estimate.time}${meta.estimate.dnsWait ? ", plus waiting for DNS to switch over" : ""}. **Difficulty:** ${meta.estimate.difficulty}.${meta.estimate.stretchNote ? " " + meta.estimate.stretchNote : ""}`, "");
   out.push(`## Verdict: ${report.verdict.name}`, "", [report.summary, report.verdict.id === "unknown" ? report.verdict.when : ""].filter(Boolean).join(" "), "");
   out.push(`**Effort:** ${report.effort}${report.effortText ? ` (${report.effortText})` : ""}`, "");
   out.push(`| ${L.ok.emoji} ${L.ok.name} | ${L.warn.emoji} ${L.warn.name} | ${L.keep.emoji} ${L.keep.name} |`, "|---|---|---|", `| ${report.counts.ok} | ${report.counts.warn} | ${report.counts.keep} |`, "");
@@ -328,7 +398,8 @@ export function toMarkdown(rules, report, meta = {}) {
   if (report.steps.length) {
   out.push("## Your plan", "", "Do these in order.", "");
   for (const s of report.steps) {
-    out.push(`- [ ] **${s.n}. ${s.title}**`);
+    const t = stepTime(s);
+    out.push(`- [ ] **${s.n}. ${s.title}**${t ? ` (${t.charAt(0).toLowerCase() + t.slice(1)})` : ""}`);
     if (s.cmd) out.push(`  \`${s.cmd}\``);
     if (s.detail) out.push(`  ${s.detail}`);
     if (s.docs && s.docs.length) out.push(`  ${s.docs.map(link).join(", ")}`);

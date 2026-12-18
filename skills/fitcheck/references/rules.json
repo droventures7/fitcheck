@@ -317,6 +317,10 @@
               "nextjs",
               "from-vercel-next",
               "vinext-compat"
+            ],
+            "hours": [
+              1,
+              3
             ]
           },
           "steps": [
@@ -324,13 +328,21 @@
               "who": "claude",
               "title": "Check compatibility",
               "cmd": "npx vinext check",
-              "detail": "Changes no files. Read what it flags before going further."
+              "detail": "Changes no files. Read what it flags before going further.",
+              "hours": [
+                0.1,
+                0.25
+              ]
             },
             {
               "who": "claude",
               "title": "Add vinext",
               "cmd": "npx vinext init",
-              "detail": "Pick Cloudflare Workers when asked. Your existing `next dev` keeps working."
+              "detail": "Pick Cloudflare Workers when asked. Your existing `next dev` keeps working.",
+              "hours": [
+                0.1,
+                0.25
+              ]
             }
           ],
           "dev_cmd": "npm run dev:vinext",
@@ -353,13 +365,21 @@
             "docs": [
               "astro",
               "ssg"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "steps": [
             {
               "who": "claude",
               "title": "Remove the old host's adapter",
-              "detail": "Only if it's there just for static output (e.g. `@astrojs/netlify`, `@astrojs/vercel`). Changes `astro.config.*` and `package.json`."
+              "detail": "Only if it's there just for static output, like `@astrojs/netlify` or `@astrojs/vercel`. This changes `astro.config.*` and `package.json`.",
+              "hours": [
+                0.25,
+                0.5
+              ]
             }
           ],
           "config": {
@@ -384,6 +404,10 @@
             "notes": "Swap your host adapter for `@astrojs/cloudflare` (`npx astro add cloudflare`). On Astro 6 / adapter v13+, read bindings with `import { env } from \"cloudflare:workers\"`.",
             "docs": [
               "astro"
+            ],
+            "hours": [
+              1,
+              2
             ]
           },
           "steps": [
@@ -391,7 +415,11 @@
               "who": "claude",
               "title": "Switch to the Cloudflare adapter",
               "cmd": "npx astro add cloudflare",
-              "detail": "Changes `astro.config.*` and `package.json`."
+              "detail": "Changes `astro.config.*` and `package.json`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
             }
           ],
           "detect": {
@@ -413,6 +441,10 @@
             "docs": [
               "react",
               "spa"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "steps": [],
@@ -451,13 +483,21 @@
             "notes": "Swap the adapter in `svelte.config.js`. The Worker entry is `.svelte-kit/cloudflare/_worker.js`.",
             "docs": [
               "sveltekit"
+            ],
+            "hours": [
+              1,
+              2
             ]
           },
           "steps": [
             {
               "who": "claude",
               "title": "Switch to the Cloudflare adapter",
-              "detail": "Install `@sveltejs/adapter-cloudflare` and set it in `svelte.config.js`."
+              "detail": "Install `@sveltejs/adapter-cloudflare` and set it in `svelte.config.js`.",
+              "hours": [
+                0.25,
+                0.5
+              ]
             }
           ],
           "detect": {
@@ -477,13 +517,21 @@
             "notes": "React Router v7 runs on Workers through the Cloudflare Vite plugin. Older Remix apps may need upgrading first. Small to medium.",
             "docs": [
               "react-router"
+            ],
+            "hours": [
+              2,
+              6
             ]
           },
           "steps": [
             {
               "who": "claude",
               "title": "Add the Cloudflare Vite plugin",
-              "detail": "Follow the React Router guide. Changes `vite.config.*` and `package.json`."
+              "detail": "Follow the React Router guide. Changes `vite.config.*` and `package.json`.",
+              "hours": [
+                0.25,
+                0.5
+              ]
             }
           ],
           "detect": {
@@ -505,13 +553,21 @@
             "notes": "Set the `cloudflare` preset in `nuxt.config.ts`.",
             "docs": [
               "nuxt"
+            ],
+            "hours": [
+              1,
+              2
             ]
           },
           "steps": [
             {
               "who": "claude",
               "title": "Set the Cloudflare preset",
-              "detail": "Changes `nuxt.config.ts`."
+              "detail": "Changes `nuxt.config.ts`.",
+              "hours": [
+                0.25,
+                0.5
+              ]
             }
           ],
           "detect": {
@@ -532,6 +588,10 @@
             "docs": [
               "ssg",
               "static-assets"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "steps": [],
@@ -578,13 +638,21 @@
             "docs": [
               "express",
               "nodejs"
+            ],
+            "hours": [
+              2,
+              6
             ]
           },
           "steps": [
             {
               "who": "claude",
               "title": "Add a Worker entry for Express",
-              "detail": "Wrap the app with `httpServerHandler` from `cloudflare:node`. Creates a small entry file."
+              "detail": "Wrap the app with `httpServerHandler` from `cloudflare:node`. Creates a small entry file.",
+              "hours": [
+                0.25,
+                0.5
+              ]
             }
           ],
           "server": true,
@@ -605,6 +673,10 @@
             "notes": "Hono runs natively on Workers. Swap the Node server adapter for the default Workers export.",
             "docs": [
               "hono"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "steps": [],
@@ -627,6 +699,10 @@
             "docs": [
               "static-assets",
               "full-setup"
+            ],
+            "hours": [
+              24,
+              80
             ]
           }
         },
@@ -641,6 +717,10 @@
             "notes": "fitcheck has no rule for this framework yet. Look for it in Cloudflare's framework guides, or run the /fitcheck skill in your repo.",
             "docs": [
               "frameworks"
+            ],
+            "hours": [
+              2,
+              16
             ]
           },
           "steps": []
@@ -664,6 +744,10 @@
               "from-vercel",
               "redirects",
               "headers"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "detect": {
@@ -690,6 +774,10 @@
               "from-netlify",
               "redirects",
               "headers"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "detect": {
@@ -719,6 +807,10 @@
             "docs": [
               "limits",
               "containers"
+            ],
+            "hours": [
+              4,
+              16
             ]
           },
           "detect": {
@@ -743,6 +835,10 @@
             "notes": "You're already on Cloudflare. Pages keeps working. Cloudflare recommends Workers for new projects and has a migration guide if you want the newer features.",
             "docs": [
               "from-pages"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "detect": {
@@ -764,6 +860,10 @@
             "notes": "You're already on Cloudflare Workers. The rest of this report covers what your app uses.",
             "docs": [
               "wrangler-config"
+            ],
+            "hours": [
+              0,
+              0
             ]
           },
           "detect": {
@@ -786,6 +886,10 @@
             "docs": [
               "migrations",
               "ssg"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "detect": {
@@ -806,6 +910,10 @@
             "notes": "Your site is built on a platform, not custom code, so there's no app to deploy to Workers. You can keep it where it is and still move your domain's DNS to Cloudflare. Moving the site itself means rebuilding it (see Framework).",
             "docs": [
               "full-setup"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           }
         },
@@ -821,6 +929,10 @@
             "docs": [
               "static-assets",
               "containers"
+            ],
+            "hours": [
+              2,
+              16
             ]
           }
         },
@@ -840,6 +952,10 @@
             "notes": "fitcheck has no rule for this host. Anything host-specific (redirects, functions, cron, env vars) needs moving by hand.",
             "docs": [
               "migrations"
+            ],
+            "hours": [
+              2,
+              16
             ]
           }
         }
@@ -865,6 +981,10 @@
             "notes": "`supabase-js` talks over HTTPS, so it works from a Worker as-is. If you also connect to Supabase Postgres directly (`pg`, Drizzle, Prisma), use Hyperdrive with Supabase's direct connection string. Moving the data would add risk for no gain.",
             "docs": [
               "hd-supabase"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "detect": {
@@ -886,6 +1006,10 @@
             "docs": [
               "hyperdrive",
               "hd-postgres"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "steps": [
@@ -893,7 +1017,11 @@
               "who": "you",
               "title": "Create a Hyperdrive config",
               "cmd": "npx wrangler hyperdrive create my-db --connection-string=\"<your Postgres URL>\"",
-              "detail": "Paste the connection string in your terminal, not in a config file. Add the binding it prints to `wrangler.jsonc`."
+              "detail": "Paste the connection string in your terminal, not in a config file. Add the binding it prints to `wrangler.jsonc`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
             }
           ],
           "detect": {
@@ -919,6 +1047,10 @@
             "docs": [
               "hyperdrive",
               "hd-mysql"
+            ],
+            "hours": [
+              0.5,
+              1
             ]
           },
           "steps": [
@@ -926,7 +1058,11 @@
               "who": "you",
               "title": "Create a Hyperdrive config",
               "cmd": "npx wrangler hyperdrive create my-db --connection-string=\"<your MySQL URL>\"",
-              "detail": "Add the binding it prints to `wrangler.jsonc`."
+              "detail": "Add the binding it prints to `wrangler.jsonc`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
             }
           ],
           "detect": {
@@ -947,6 +1083,10 @@
             "notes": "A local SQLite file and native drivers like `better-sqlite3` can't run on Workers. D1 is SQLite-based, but moving the data is a migration fitcheck doesn't do.",
             "docs": [
               "d1"
+            ],
+            "hours": [
+              8,
+              24
             ]
           },
           "blockers": [
@@ -959,6 +1099,10 @@
               "docs": [
                 "d1",
                 "fs"
+              ],
+              "hours": [
+                8,
+                24
               ]
             }
           ],
@@ -980,6 +1124,10 @@
             "notes": "Keep the database. Whether your MongoDB driver runs on Workers isn't confirmed in Cloudflare's docs: test it, or use MongoDB's HTTP-based access.",
             "docs": [
               "nodejs"
+            ],
+            "hours": [
+              8,
+              24
             ]
           },
           "detect": {
@@ -1000,6 +1148,10 @@
             "notes": "Keep your data in Firestore. Whether the Firebase SDK you use runs on Workers isn't confirmed: test it in `wrangler dev`.",
             "docs": [
               "nodejs"
+            ],
+            "hours": [
+              8,
+              24
             ]
           },
           "detect": {
@@ -1032,13 +1184,21 @@
             "docs": [
               "secrets",
               "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "after": [
             {
               "who": "you",
               "title": "Add the new URLs to Supabase Auth",
-              "detail": "Supabase dashboard → Authentication → URL Configuration. Add the workers.dev URL now, your domain later."
+              "detail": "Supabase dashboard → Authentication → URL Configuration. Add the workers.dev URL now, your domain later.",
+              "hours": [
+                0.25,
+                0.5
+              ]
             }
           ],
           "detect": {
@@ -1059,13 +1219,21 @@
             "docs": [
               "secrets",
               "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "after": [
             {
               "who": "you",
               "title": "Add the new domain in Clerk",
-              "detail": "Clerk dashboard → Domains."
+              "detail": "Clerk dashboard → Domains.",
+              "hours": [
+                0.25,
+                0.5
+              ]
             }
           ],
           "detect": {
@@ -1089,6 +1257,10 @@
             "notes": "Support depends on the adapter and runtime. Test sign-in on `wrangler dev`, and update OAuth callback URLs at each provider.",
             "docs": [
               "nodejs"
+            ],
+            "hours": [
+              2,
+              6
             ]
           },
           "detect": {
@@ -1110,6 +1282,10 @@
             "docs": [
               "nodejs",
               "limits"
+            ],
+            "hours": [
+              1,
+              2
             ]
           },
           "blockers": [
@@ -1122,6 +1298,10 @@
               "docs": [
                 "nodejs",
                 "limits"
+              ],
+              "hours": [
+                1,
+                2
               ]
             }
           ],
@@ -1146,6 +1326,10 @@
             "docs": [
               "secrets",
               "env-vars"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "detect": {
@@ -1166,6 +1350,10 @@
             "notes": "Netlify Identity only works on Netlify. Pick another provider and migrate your users.",
             "docs": [
               "from-netlify"
+            ],
+            "hours": [
+              8,
+              24
             ]
           },
           "blockers": [
@@ -1177,6 +1365,10 @@
               "fix": "Move to another auth provider (Supabase Auth, Clerk, Auth0…) and migrate users before switching.",
               "docs": [
                 "from-netlify"
+              ],
+              "hours": [
+                8,
+                24
               ]
             }
           ],
@@ -1210,6 +1402,10 @@
             "docs": [
               "secrets",
               "r2"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           }
         },
@@ -1225,6 +1421,10 @@
             "docs": [
               "fs",
               "r2"
+            ],
+            "hours": [
+              2,
+              6
             ]
           },
           "blockers": [
@@ -1237,6 +1437,10 @@
               "docs": [
                 "fs",
                 "r2"
+              ],
+              "hours": [
+                2,
+                6
               ]
             }
           ],
@@ -1245,7 +1449,11 @@
               "who": "you",
               "title": "Create an R2 bucket",
               "cmd": "npx wrangler r2 bucket create my-files",
-              "detail": "Add the binding to `wrangler.jsonc`."
+              "detail": "Add the binding to `wrangler.jsonc`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
             }
           ],
           "detect": {
@@ -1267,6 +1475,10 @@
             "docs": [
               "r2",
               "r2-s3"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "detect": {
@@ -1286,6 +1498,10 @@
             "notes": "Vercel-only SDK. Rewrite the calls for R2 and copy your files over.",
             "docs": [
               "r2"
+            ],
+            "hours": [
+              2,
+              6
             ]
           },
           "blockers": [
@@ -1297,6 +1513,10 @@
               "fix": "Create an R2 bucket, rewrite upload/download calls against the R2 binding, and copy existing files.",
               "docs": [
                 "r2"
+              ],
+              "hours": [
+                2,
+                6
               ]
             }
           ],
@@ -1305,7 +1525,11 @@
               "who": "you",
               "title": "Create an R2 bucket",
               "cmd": "npx wrangler r2 bucket create my-files",
-              "detail": "Add the binding to `wrangler.jsonc`."
+              "detail": "Add the binding to `wrangler.jsonc`.",
+              "hours": [
+                0.1,
+                0.25
+              ]
             }
           ],
           "detect": {
@@ -1326,6 +1550,10 @@
             "docs": [
               "r2",
               "kv"
+            ],
+            "hours": [
+              2,
+              6
             ]
           },
           "blockers": [
@@ -1338,6 +1566,10 @@
               "docs": [
                 "r2",
                 "kv"
+              ],
+              "hours": [
+                2,
+                6
               ]
             }
           ],
@@ -1358,6 +1590,10 @@
             "notes": "It's an HTTPS API. Keep it and add the new domain to any allow-lists.",
             "docs": [
               "images"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "detect": {
@@ -1391,6 +1627,10 @@
             "docs": [
               "cron",
               "limits"
+            ],
+            "hours": [
+              1,
+              2
             ]
           },
           "blockers": [
@@ -1402,6 +1642,10 @@
               "fix": "Add `triggers.crons` to the Wrangler config and a `scheduled()` handler that runs the same code.",
               "docs": [
                 "cron"
+              ],
+              "hours": [
+                1,
+                2
               ]
             }
           ],
@@ -1422,6 +1666,10 @@
             "docs": [
               "cron",
               "durable-objects"
+            ],
+            "hours": [
+              2,
+              4
             ]
           },
           "blockers": [
@@ -1433,6 +1681,10 @@
               "fix": "Move each schedule to Cron Triggers with a `scheduled()` handler.",
               "docs": [
                 "cron"
+              ],
+              "hours": [
+                2,
+                4
               ]
             }
           ],
@@ -1456,6 +1708,10 @@
             "notes": "Producers send messages to a Queue; a consumer Worker processes them. Rewrite job producers and workers.",
             "docs": [
               "queues"
+            ],
+            "hours": [
+              2,
+              6
             ]
           },
           "detect": {
@@ -1478,6 +1734,10 @@
             "docs": [
               "secrets",
               "workers-dev"
+            ],
+            "hours": [
+              0.25,
+              0.5
             ]
           },
           "detect": {
@@ -1502,6 +1762,10 @@
               "queues",
               "limits",
               "containers"
+            ],
+            "hours": [
+              8,
+              24
             ]
           },
           "blockers": [
@@ -1514,6 +1778,10 @@
               "docs": [
                 "limits",
                 "workflows"
+              ],
+              "hours": [
+                8,
+                24
               ]
             }
           ],
@@ -1538,10 +1806,14 @@
             {
               "who": "you",
               "title": "Clear the hostname in DNS",
-              "detail": "Domains bought through Cloudflare Registrar already use Cloudflare DNS. In the Cloudflare dashboard, open your domain and go to DNS → Records. Delete any A, AAAA or CNAME record for the hostname you'll use (for example a CNAME to Vercel or Netlify). A custom domain can't be added while a CNAME exists. Leave MX and TXT records alone.",
+              "detail": "Your domain already uses Cloudflare DNS, so open DNS → Records and delete any A, AAAA or CNAME record for the address you'll use, like a CNAME to Vercel. A custom domain can't be added while one exists, but leave the MX and TXT records alone.",
               "docs": [
                 "custom-domains",
                 "registrar"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             }
           ]
@@ -1553,28 +1825,40 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
               "who": "you",
               "title": "Delete GoDaddy's parked A records",
-              "detail": "In Cloudflare → DNS → Records, delete any A record on `@` pointing to 3.33.130.190 or 15.197.148.33. Those are GoDaddy's parking page. If they stay, your domain can keep showing the parked page and the custom domain won't attach.",
+              "detail": "In Cloudflare, open DNS → Records and delete any A record on `@` pointing to 3.33.130.190 or 15.197.148.33. Those are GoDaddy's parking page, and if they stay your custom domain won't attach.",
               "docs": [
                 "godaddy-parked",
                 "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
               "who": "you",
               "title": "Turn off DNSSEC at GoDaddy",
-              "detail": "GoDaddy → Domain Portfolio → your domain → DNS → DNSSEC → Turn Off DNSSEC → Remove. GoDaddy says it can take up to 90 minutes to clear. Wait for that before changing nameservers, or the domain can stop resolving.",
+              "detail": "In GoDaddy, go to Domain Portfolio → your domain → DNS → DNSSEC and turn it off. Wait up to 90 minutes for it to clear before changing nameservers, or the domain can stop working.",
               "docs": [
                 "godaddy-dnssec",
                 "dnssec"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1584,6 +1868,10 @@
               "docs": [
                 "godaddy-ns",
                 "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1593,7 +1881,8 @@
               "docs": [
                 "dnssec",
                 "full-setup-trouble"
-              ]
+              ],
+              "wait": "Up to a day of waiting while the change spreads"
             }
           ]
         },
@@ -1604,10 +1893,14 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1617,15 +1910,23 @@
               "docs": [
                 "namecheap-dnssec",
                 "dnssec"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
               "who": "you",
               "title": "Switch nameservers to Cloudflare",
-              "detail": "Namecheap → Domain List → Manage → Nameservers → Custom DNS. Enter the two Cloudflare nameservers and click the green check. Namecheap doesn't copy your host records, so make sure they're in Cloudflare first.",
+              "detail": "In Namecheap, go to Domain List → Manage → Nameservers → Custom DNS and enter the two Cloudflare nameservers. Namecheap doesn't copy your records, so make sure they're in Cloudflare first.",
               "docs": [
                 "namecheap-ns",
                 "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1635,7 +1936,8 @@
               "docs": [
                 "dnssec",
                 "full-setup-trouble"
-              ]
+              ],
+              "wait": "Up to a day of waiting while the change spreads"
             }
           ]
         },
@@ -1646,19 +1948,27 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
               "who": "you",
               "title": "Switch nameservers to Cloudflare",
-              "detail": "account.squarespace.com/domains → your domain → DNS → Domain Nameservers → Use Custom Nameservers. Confirm your password, accept when it offers to turn off DNSSEC, enter the two Cloudflare nameservers, Save. Records in Squarespace DNS stop applying, and the domain disconnects from any Squarespace site. Can take up to 48 hours.",
+              "detail": "At account.squarespace.com/domains, open your domain's DNS → Domain Nameservers → Use Custom Nameservers, let it turn off DNSSEC, and enter the two Cloudflare nameservers. Squarespace's own DNS records stop applying, and the domain disconnects from any Squarespace site.",
               "docs": [
                 "squarespace-ns",
                 "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1668,7 +1978,8 @@
               "docs": [
                 "dnssec",
                 "full-setup-trouble"
-              ]
+              ],
+              "wait": "Up to a day of waiting while the change spreads"
             }
           ]
         },
@@ -1679,27 +1990,39 @@
             {
               "who": "you",
               "title": "Copy your Vercel DNS records",
-              "detail": "Vercel → Domains → your domain. Note every record you added: MX, TXT (SPF, DKIM, DMARC, verification), CNAMEs. Vercel creates the root and www records for your projects automatically, so they're not in that list: you'll point those at Cloudflare yourself.",
+              "detail": "In Vercel, open Domains → your domain and note every record you added, like MX, TXT and CNAME records. Vercel's automatic root and www records aren't listed, so you'll point those at Cloudflare yourself.",
               "docs": [
                 "vercel-dns"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
               "who": "you",
               "title": "Switch nameservers to Cloudflare",
-              "detail": "If you bought the domain through Vercel: Vercel → Domains → your domain → Nameservers → Edit, and enter the two Cloudflare nameservers (\"Restore Original Nameservers\" undoes it). If it's registered elsewhere, change the nameservers at that registrar. Can take up to 48 hours.",
+              "detail": "If you bought the domain through Vercel, go to Domains → your domain → Nameservers → Edit and enter the two Cloudflare nameservers. If it's registered somewhere else, change them there instead.",
               "docs": [
                 "vercel-ns",
                 "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1708,7 +2031,8 @@
               "detail": "Cloudflare emails you when the domain is Active.",
               "docs": [
                 "full-setup"
-              ]
+              ],
+              "wait": "Up to a day of waiting while the change spreads"
             }
           ]
         },
@@ -1719,19 +2043,27 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
               "who": "you",
               "title": "Turn off DNSSEC at your registrar",
-              "detail": "If it's on. Changing nameservers with DNSSEC on can take your domain offline. Cloudflare's setup guide links the steps for many registrars.",
+              "detail": "If it's on, turn it off first, because changing nameservers with DNSSEC on can take your domain offline. Cloudflare's setup guide links the steps for many registrars.",
               "docs": [
                 "full-setup",
                 "dnssec"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1740,6 +2072,10 @@
               "detail": "At your registrar, replace the nameservers with exactly the two Cloudflare gave you. No extras.",
               "docs": [
                 "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             },
             {
@@ -1749,7 +2085,8 @@
               "docs": [
                 "dnssec",
                 "full-setup-trouble"
-              ]
+              ],
+              "wait": "Up to a day of waiting while the change spreads"
             }
           ]
         },
@@ -1764,6 +2101,10 @@
               "docs": [
                 "workers-dev",
                 "registrar"
+              ],
+              "hours": [
+                0.1,
+                0.25
               ]
             }
           ]
@@ -1842,7 +2183,8 @@
       {
         "who": "you",
         "title": "Keep your current host running",
-        "detail": "Don't turn anything off until the new version has worked well for a few days."
+        "detail": "Don't turn anything off until the new version has worked well for a few days.",
+        "wait": "Nothing to do yet, just don't switch anything off"
       },
       {
         "who": "claude",
@@ -1851,6 +2193,10 @@
         "detail": "Wrangler is Cloudflare's command-line tool. Run this in your project folder.",
         "docs": [
           "wrangler-install"
+        ],
+        "hours": [
+          0.05,
+          0.1
         ]
       },
       {
@@ -1860,22 +2206,30 @@
         "detail": "This opens a browser window where you approve access.",
         "docs": [
           "wrangler-install"
+        ],
+        "hours": [
+          0.05,
+          0.1
         ]
       }
     ],
     "blockers_step": {
       "who": "claude",
-      "title": "Make the changes listed above, one at a time",
+      "title": "Make the changes above, one at a time",
       "detail": "Check that each one works before starting the next."
     },
     "secrets": {
       "who": "you",
       "title": "Add your secret keys",
       "cmd": "npx wrangler secret put NAME",
-      "detail": "Run this once for each secret, like API keys or database addresses. You type the value into the terminal, so it never sits in a file. For testing on your computer, put them in a `.dev.vars` file and keep that file out of git.",
+      "detail": "Run this once for each secret, like an API key or database address, and type the value into the terminal so it never sits in a file. For testing on your computer, put them in a `.dev.vars` file and keep it out of git.",
       "docs": [
         "secrets",
         "env-vars"
+      ],
+      "hours": [
+        0.1,
+        0.25
       ]
     },
     "test_local": {
@@ -1884,6 +2238,10 @@
       "cmd": "npx wrangler dev",
       "docs": [
         "wrangler-config"
+      ],
+      "hours": [
+        0.25,
+        0.5
       ]
     },
     "deploy": {
@@ -1893,12 +2251,20 @@
       "detail": "You get a free `*.workers.dev` address. Your real domain isn't touched yet.",
       "docs": [
         "workers-dev"
+      ],
+      "hours": [
+        0.1,
+        0.25
       ]
     },
     "test_remote": {
       "who": "you",
       "title": "Try everything at the test address",
-      "detail": "Sign in, send a form, upload a file. Anything that worked before should work here too."
+      "detail": "Sign in, send a form, upload a file. Anything that worked before should work here too.",
+      "hours": [
+        0.25,
+        0.5
+      ]
     },
     "custom_domain": {
       "who": "you",
@@ -1906,13 +2272,18 @@
       "detail": "In the Cloudflare dashboard, open Workers & Pages, pick your Worker, then go to Settings → Domains & Routes and add a Custom Domain. The security certificate can take a few minutes to appear.",
       "docs": [
         "custom-domains"
+      ],
+      "hours": [
+        0.1,
+        0.25
       ]
     },
     "finish": [
       {
         "who": "you",
-        "title": "Watch it for a few days, then turn off the old host",
-        "detail": "Keep the old version around until you're sure."
+        "title": "Watch it for a few days, then switch off",
+        "detail": "Keep the old version around until you're sure.",
+        "wait": "A few minutes a day, for a few days"
       }
     ],
     "rollback": [
@@ -1926,19 +2297,27 @@
     ],
     "dns_on_cloudflare": {
       "who": "you",
-      "title": "Your DNS is already on Cloudflare, so skip the nameserver change",
-      "detail": "In the Cloudflare dashboard, open your domain and go to DNS → Records. Delete any A, AAAA or CNAME record for the address you'll use (for example one pointing at Vercel), then add the custom domain. Leave the MX and TXT records alone, because those run your email.",
+      "title": "Your DNS is already on Cloudflare",
+      "detail": "In the Cloudflare dashboard, open your domain's DNS → Records and delete any A, AAAA or CNAME record for the address you'll use, like one pointing at Vercel. Leave the MX and TXT records alone, because they run your email.",
       "docs": [
         "custom-domains"
+      ],
+      "hours": [
+        0.1,
+        0.25
       ]
     },
     "email_records": {
       "who": "you",
       "title": "Write down your email records before touching DNS",
-      "detail": "Your email runs on {email}. Before you switch nameservers, copy every MX record and the TXT records for SPF, DKIM and DMARC. Afterwards, check they all show up in Cloudflare under DNS → Records. If one is missing, email stops arriving.",
+      "detail": "Your email runs on {email}, so copy every MX record and the SPF, DKIM and DMARC TXT records before you switch nameservers. Afterwards, check they all show up in Cloudflare under DNS → Records, or email stops arriving.",
       "docs": [
         "full-setup",
         "quick-scan"
+      ],
+      "hours": [
+        0.1,
+        0.25
       ]
     }
   },
@@ -1969,6 +2348,10 @@
           "nodejs",
           "images",
           "d1"
+        ],
+        "hours": [
+          2,
+          6
         ]
       },
       "blocker": {
@@ -1980,6 +2363,10 @@
         "docs": [
           "nodejs",
           "images"
+        ],
+        "hours": [
+          2,
+          6
         ]
       },
       "covered_by": {
@@ -2013,6 +2400,10 @@
         "docs": [
           "browser-rendering",
           "limits"
+        ],
+        "hours": [
+          8,
+          24
         ]
       },
       "blocker": {
@@ -2023,6 +2414,10 @@
         "fix": "Use Cloudflare Browser Rendering if it fits, or keep this part on a service that can run a browser.",
         "docs": [
           "browser-rendering"
+        ],
+        "hours": [
+          8,
+          24
         ]
       }
     }
@@ -2546,5 +2941,61 @@
         "maps_to": "vercel"
       }
     ]
+  },
+  "estimate": {
+    "$comment": "Rough time and difficulty for the report. Rules only. Each part's row has an hours range [min, max] for someone following the steps with an AI coding tool. Time is the sum, mapped to a bucket by its midpoint.",
+    "hours_per_day": 8,
+    "dns_move": [
+      0.5,
+      1
+    ],
+    "dns_on_cloudflare": [
+      0.25,
+      0.5
+    ],
+    "buckets": [
+      {
+        "max": 1,
+        "label": "Under an hour"
+      },
+      {
+        "max": 4,
+        "label": "An afternoon"
+      },
+      {
+        "max": 16,
+        "label": "A day or two"
+      },
+      {
+        "max": 40,
+        "label": "About a week"
+      },
+      {
+        "max": null,
+        "label": "More than a week"
+      }
+    ],
+    "difficulty": {
+      "small": "Easy",
+      "medium": "Medium",
+      "large": "Hard",
+      "unknown": "Medium"
+    },
+    "bump_at_needs_changes": 3,
+    "widen_for": {
+      "host": "where your code runs",
+      "framework": "what your site is built with",
+      "database": "your database"
+    },
+    "method": [
+      "Every rule in fitcheck has a rough hour range, for someone following the steps with an AI coding tool. Time adds them up.",
+      "Difficulty is the hardest single change, one step harder when three or more parts need changes.",
+      "Questions you haven't answered could add time, so the estimate stretches until you answer them."
+    ]
+  },
+  "cost": {
+    "$comment": "One line, no prices. Checked against developers.cloudflare.com/workers/platform/pricing/ on 2026-12-17: 'Requests to static assets are free and unlimited.' and the paid plan has 'no additional charges for data transfer (egress) or throughput (bandwidth)'. Containers do charge for egress, so this only speaks about Workers.",
+    "text": "We can't see your traffic or your bill, so there are no prices here. One thing that often lowers the bill is that Workers doesn't charge for requests to static files, like pages and images, or for bandwidth.",
+    "docs": "pricing"
   }
 }

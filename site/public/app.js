@@ -2,7 +2,7 @@
 // Type a domain, press Run. /api/check looks at the site, its DNS and its registrar, then the report renders straight away.
 // Anything the check can't see is asked as a question below the answer, and every answer updates the report.
 // A public GitHub repo scan (/api/scan) can add what's in the code. Every verdict comes from rules.json, never from AI.
-import { evaluate, toMarkdown } from "/engine.js";
+import { evaluate, toMarkdown, estimate, stepTime } from "/engine.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -320,12 +320,31 @@ function renderReport({ fresh } = {}) {
   const ctx = context();
   const r = evaluate(rules, sel, { context: ctx, evidence: {}, signals: (state.repo && state.repo.signals) || [] });
   const ans = plainAnswer(r, sel, ctx);
+  const est = estimate(rules, r, unanswered());
+  ans.estimate = est;
+  const cost = rules.cost;
   $("#r-top").innerHTML = `
-    <p class="answer-word ${ans.tone}" id="answer" tabindex="-1">${escapeHtml(ans.word)}</p>
+    <div class="score">
+      <div class="tile"><span class="tile-k">Answer</span><span class="tile-v answer-word ${ans.tone}" id="answer" tabindex="-1">${escapeHtml(ans.word)}</span></div>
+      <div class="tile"><span class="tile-k">Time</span><span class="tile-v">${escapeHtml(est.time)}</span>${est.dnsWait ? `<span class="tile-sub">plus waiting for DNS to switch over</span>` : ""}</div>
+      <div class="tile"><span class="tile-k">Difficulty</span><span class="tile-v">${escapeHtml(est.difficulty)}</span></div>
+    </div>
     <p class="answer-sentence">${escapeHtml(ans.sentence)}</p>
+    <p class="est-line">${est.stretchNote ? `${escapeHtml(est.stretchNote)} ` : ""}<button type="button" class="linkbtn est-toggle" aria-expanded="${estOpen}" aria-controls="est-how">How we estimate</button></p>
+    <div class="est-how" id="est-how" ${estOpen ? "" : "hidden"}>
+      ${rules.estimate.method.map((m) => `<p>${escapeHtml(m)}</p>`).join("")}
+      <p><a href="https://github.com/droventures7/fitcheck/blob/main/skills/fitcheck/references/rules.json" target="_blank" rel="noopener">See every hour range in rules.json</a></p>
+    </div>
+    ${cost ? `<p class="cost">${escapeHtml(cost.text)} <a href="${escapeHtml(rules.docs[cost.docs].url)}" target="_blank" rel="noopener">${escapeHtml(rules.docs[cost.docs].title)}</a></p>` : ""}
     ${sourceLine()}
     <h2 class="r-h">What we found</h2>
     <ul class="facts">${facts(r, sel).join("")}</ul>`;
+  const et = $("#r-top .est-toggle");
+  et.addEventListener("click", () => {
+    estOpen = et.getAttribute("aria-expanded") !== "true";
+    et.setAttribute("aria-expanded", String(estOpen));
+    $("#est-how").hidden = !estOpen;
+  });
   $("#r-top").querySelectorAll(".how").forEach((b) =>
     b.addEventListener("click", () => {
       const open = b.getAttribute("aria-expanded") !== "true";
@@ -334,6 +353,17 @@ function renderReport({ fresh } = {}) {
     })
   );
   renderBottom(r, sel, ans);
+}
+
+let estOpen = false;
+
+// Main questions the person hasn't answered yet. They stretch the time estimate.
+function unanswered() {
+  if (state.site && state.site.self) return [];
+  const builder = (known("framework") || {}).maps_to === "platform";
+  return QUESTIONS.filter(({ dim, more }) => !more && !known(dim) && !(builder && dim !== "host"))
+    .filter(({ dim }) => !state.answers[dim] || state.answers[dim] === "unsure")
+    .map(({ dim }) => dim);
 }
 
 function sourceLine() {
@@ -455,22 +485,28 @@ function renderBottom(r, sel, ans) {
   }
 
   const steps = r.steps;
-  const stepHtml = (s, i) => `<li>
-      <span class="n" aria-hidden="true">${i + 1}</span>
-      <div><div class="t">${rich(s.title)}</div>
-      ${s.cmd ? `<pre><code>${escapeHtml(s.cmd)}</code></pre>` : ""}
-      ${s.detail ? `<p>${gloss(rich(s.detail))}</p>` : ""}
-      ${s.docs && s.docs.length ? `<div class="docs">${docLinks(s.docs)}</div>` : ""}</div>
+  const COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+  const stepHtml = (s, i) => {
+    const time = stepTime(s);
+    return `<li class="step">
+      <div class="step-head">
+        <span class="n" aria-hidden="true">${i + 1}</span>
+        <input type="checkbox" id="done-${i}" aria-label="Done: ${escapeHtml(plain(s.title))}">
+        <button type="button" class="step-btn" aria-expanded="false" aria-controls="step-${i}"><span class="t">${rich(s.title)}</span>${CHEV}</button>
+      </div>
+      <div class="step-body" id="step-${i}" hidden>
+        ${s.detail ? `<p>${gloss(rich(s.detail))}</p>` : ""}
+        ${s.cmd ? `<div class="cmd"><pre><code>${escapeHtml(s.cmd)}</code></pre><button type="button" class="pill copy-cmd" data-cmd="${escapeHtml(s.cmd)}" aria-label="Copy the command">${COPY}Copy</button></div>` : ""}
+        ${s.docs && s.docs.length ? `<div class="docs">${docLinks(s.docs)}</div>` : ""}
+        ${time ? `<p class="step-time">${escapeHtml(time)}</p>` : ""}
+      </div>
     </li>`;
-  const first = steps.slice(0, 3).map(stepHtml).join("");
-  const later = steps.slice(3).map((s, i) => stepHtml(s, i + 3)).join("");
+  };
   const regHint = !sel.registrar && state.host && !r.alreadyOnCloudflare && steps.length
     ? `<p class="muted small">We couldn't tell where your domain is registered, so the plan doesn't include the domain steps yet.</p>` : "";
   const plan = steps.length
     ? `<h2 class="r-h">Your plan</h2>
-       <ol class="steps">${first}</ol>
-       ${later ? `<ol class="steps" id="steps-more" hidden>${later}</ol>
-         <button type="button" class="linkbtn" id="steps-toggle" aria-expanded="false" aria-controls="steps-more">Show all ${steps.length} steps</button>` : ""}
+       <ol class="checklist">${steps.map(stepHtml).join("")}</ol>
        ${regHint}`
     : r.rows.length
       ? `<h2 class="r-h">Your plan</h2><p>Nothing to do. Everything you told us about is already where it needs to be.</p>`
@@ -479,20 +515,33 @@ function renderBottom(r, sel, ans) {
   box.innerHTML = `${parts}${plan}
     ${r.rows.length ? `<div class="dl-row"><button type="button" class="btn primary" id="dl">Download the full plan</button><span class="muted small">A Markdown file, <code>FIT-CHECK.md</code>, with every step and link.</span></div>` : ""}`;
 
-  const t = $("#steps-toggle");
-  if (t)
-    t.addEventListener("click", () => {
-      const open = t.getAttribute("aria-expanded") !== "true";
-      t.setAttribute("aria-expanded", String(open));
-      $("#steps-more").hidden = !open;
-      t.textContent = open ? "Show fewer steps" : `Show all ${steps.length} steps`;
-    });
+  // One step open at a time.
+  box.querySelectorAll(".step-btn").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      box.querySelectorAll(".step-btn[aria-expanded='true']").forEach((o) => {
+        o.setAttribute("aria-expanded", "false");
+        document.getElementById(o.getAttribute("aria-controls")).hidden = true;
+      });
+      btn.setAttribute("aria-expanded", String(open));
+      document.getElementById(btn.getAttribute("aria-controls")).hidden = !open;
+    })
+  );
+  box.querySelectorAll(".step input").forEach((cb) => cb.addEventListener("change", () => cb.closest(".step").classList.toggle("done", cb.checked)));
+  box.querySelectorAll(".copy-cmd").forEach((b) =>
+    b.addEventListener("click", () =>
+      navigator.clipboard.writeText(b.dataset.cmd).then(() => {
+        b.lastChild.textContent = "Copied";
+        setTimeout(() => (b.lastChild.textContent = "Copy"), 1600);
+      })
+    )
+  );
   const dl = $("#dl");
   if (dl)
     dl.addEventListener("click", () => {
       const title = state.host || (state.repo ? `${state.repo.repo.owner}/${state.repo.repo.repo}` : "your app");
       const source = [state.host && `a check of ${state.host} (what any browser can see)`, state.repo && `a scan of github.com/${state.repo.repo.owner}/${state.repo.repo.repo}`].filter(Boolean).join(" and ") + ", plus your answers";
-      download("FIT-CHECK.md", toMarkdown(rules, r, { title, source, answer: ans }));
+      download("FIT-CHECK.md", toMarkdown(rules, r, { title, source, answer: ans, estimate: ans.estimate }));
     });
   if (useMap) drawMap(r);
 }
