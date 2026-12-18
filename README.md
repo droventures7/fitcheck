@@ -157,6 +157,6 @@ MIT. See [LICENSE](LICENSE).
 
 ---
 
-Not affiliated with or endorsed by Cloudflare.
+Not affiliated with or endorsed by Cloudflare or any other company named here. Logos on the site only identify the products in a report, and belong to their owners. The logo files come from [Simple Icons](https://simpleicons.org) and [gilbarbara/logos](https://github.com/gilbarbara/logos), both CC0.
 
 Built by [Dustin O'Halloran](https://dustinohalloran.xyz).

@@ -20,6 +20,42 @@ const dot = (label) =>
 
 let rules;
 
+// ---------- company logos ----------
+
+// Name patterns to files in /img/logos. A label that could mean several companies gets no logo, so we never show the wrong one.
+const LOGOS = [
+  ["cloudflare", /^(already on |behind )?cloudflare\b/], ["nextjs", /^next\.js/], ["reactrouter", /^react router/], ["astro", /^astro\b/],
+  ["svelte", /^sveltekit/], ["nuxt", /^nuxt/], ["angular", /^angular/], ["tanstack", /^tanstack/], ["vite", /^vite\b/], ["gatsby", /^gatsby/],
+  ["docusaurus", /^docusaurus/], ["hugo", /^hugo/], ["jekyll", /^jekyll/], ["eleventy", /^eleventy/], ["vitepress", /^vitepress/],
+  ["html5", /^plain html/], ["nodejs", /^node server/], ["hono", /^hono\b/], ["python", /^python/], ["php", /^php/], ["wordpress", /^wordpress/],
+  ["rails", /^ruby on rails/], ["vercel", /^vercel/], ["netlify", /^netlify/], ["render", /^render$/], ["railway", /^railway/], ["fly", /^fly\.io/],
+  ["heroku", /^heroku/], ["digitalocean", /^digitalocean/], ["route53", /^amazon route 53/], ["s3", /^amazon s3/], ["ses", /^amazon ses/],
+  ["cognito", /^amazon cognito/], ["dynamodb", /^dynamodb/], ["aws", /^(aws|amazon)\b/], ["gcloud", /^google cloud (or|storage)/],
+  ["google", /^google workspace/], ["azure", /^azure/], ["deno", /^deno/], ["github", /^github/], ["gitlab", /^gitlab/], ["webflow", /^webflow/],
+  ["framer", /^framer/], ["squarespace", /^squarespace/], ["wix", /^wix/], ["shopify", /^shopify/], ["supabase", /^supabase/], ["neon", /^neon\b/],
+  ["postgres", /^postgres/], ["planetscale", /^planetscale/], ["mysql", /^mysql/], ["turso", /^turso/], ["upstash", /^upstash/], ["redis", /^redis/],
+  ["sqlite", /^sqlite/], ["mongodb", /^mongodb/], ["firebase", /^firebase/], ["convex", /^convex/], ["clerk", /^clerk/], ["auth0", /^auth0/],
+  ["workos", /^workos/], ["betterauth", /^better auth/], ["keycloak", /^keycloak/], ["godaddy", /^godaddy/], ["namecheap", /^namecheap/],
+  ["microsoft", /^(microsoft 365|sql server)/], ["zoho", /^zoho/], ["proton", /^proton/], ["icloud", /^icloud/], ["mailgun", /^mailgun/],
+  ["porkbun", /^porkbun/], ["gandi", /^gandi/], ["hostinger", /^hostinger/], ["stripe", /^stripe/],
+];
+const logoId = (name) => {
+  const n = String(name || "").toLowerCase().replace(/^built in /, "");
+  return (LOGOS.find(([, re]) => re.test(n)) || [])[0];
+};
+// The company name is always written next to the logo, so the image itself is hidden from screen readers.
+const logoImg = (id, lazy) => (id ? `<span class="logo" aria-hidden="true"><img src="/img/logos/${id}.svg" alt=""${lazy ? ' loading="lazy"' : ""}></span>` : "");
+// What we saw can be more exact than the list option: "Webflow" rather than "Site builder".
+const rowLogo = (row, sel) => {
+  const k = known(row.dimension);
+  return (k && k.maps_to === sel[row.dimension] && logoId(k.value)) || logoId(row.choice);
+};
+const CF_TARGET = /\b(Workers?|Cloudflare|Wrangler|R2|D1|KV|Queues|Cron Triggers|Workflows|Durable Objects?|Browser Run)\b/;
+function targetLogo(row, sel) {
+  if (/^(keep|stay)/i.test(row.target)) return rowLogo(row, sel);
+  return /^(check|depends|same|another|pure)/i.test(row.target) || !CF_TARGET.test(row.target) ? "" : "cloudflare";
+}
+
 // ---------- small helpers ----------
 
 function setupTheme() {
@@ -115,12 +151,13 @@ function dropdown({ labelId, options, value, onChange }) {
   list.setAttribute("role", "listbox");
   list.setAttribute("aria-labelledby", labelId);
   btn.setAttribute("aria-controls", list.id);
+  const logos = options.some((o) => logoId(o.label));
   const items = options.map((o, i) => {
     const li = document.createElement("li");
     li.id = `dd${n}-o${i}`;
     li.setAttribute("role", "option");
     li.dataset.value = o.id;
-    li.textContent = o.label;
+    li.innerHTML = `${logos ? logoImg(logoId(o.label), true) || '<span class="logo none"></span>' : ""}<span>${escapeHtml(o.label)}</span>`;
     list.append(li);
     return li;
   });
@@ -131,7 +168,7 @@ function dropdown({ labelId, options, value, onChange }) {
   let typed = "";
   let typedAt = 0;
   const indexOf = (v) => Math.max(0, items.findIndex((li) => li.dataset.value === v));
-  const paintButton = () => (btn.innerHTML = `<span class="dd-val">${escapeHtml(items[indexOf(cur)].textContent)}</span>${CHEV}`);
+  const paintButton = () => (btn.innerHTML = `<span class="dd-val">${logoImg(logoId(items[indexOf(cur)].textContent))}${escapeHtml(items[indexOf(cur)].textContent)}</span>${CHEV}`);
   const paintList = () => {
     items.forEach((li, i) => {
       li.setAttribute("aria-selected", String(li.dataset.value === cur));
@@ -488,7 +525,7 @@ function fact(key, label, value, evidence, note) {
   const how = (evidence && evidence.length) || note;
   return `<li class="fact">
     <div class="fact-row">${dot(label)}<span class="fact-k">${escapeHtml(key === "dns" ? "DNS" : cap(FACT_NAMES[key] || key))}</span>
-      <span class="fact-v">${escapeHtml(value)}</span>
+      <span class="fact-v">${logoImg(logoId(value))}<span>${escapeHtml(value)}</span></span>
       ${how ? `<button type="button" class="how" aria-expanded="false" aria-controls="${id}">how we know</button>` : ""}</div>
     ${how ? `<div class="how-body" id="${id}" hidden>${(evidence || []).map((e) => `<div class="ev">${escapeHtml(e)}</div>`).join("")}${note ? `<p>${rich(note)}</p>` : ""}</div>` : ""}
   </li>`;
@@ -621,7 +658,7 @@ function renderBottom(r, sel, ans) {
 
   let parts = "";
   if (r.rows.length) {
-    parts = `<section id="sec-map" class="sec" aria-labelledby="h-map"><h2 class="r-h" id="h-map">${r.alreadyOnCloudflare ? "What's still somewhere else" : "Where each part goes"}</h2>` + (useMap ? mapHtml(r) : listHtml(r)) + `</section>`;
+    parts = `<section id="sec-map" class="sec" aria-labelledby="h-map"><h2 class="r-h" id="h-map">${r.alreadyOnCloudflare ? "What's still somewhere else" : "Where each part goes"}</h2>` + (useMap ? mapHtml(r, sel) : listHtml(r, sel)) + `</section>`;
   }
 
   const steps = r.steps;
@@ -706,15 +743,15 @@ function renderBottom(r, sel, ans) {
   if (useMap) drawMap(r);
 }
 
-function listHtml(r) {
+function listHtml(r, sel) {
   return `<ol class="flow">${r.rows
     .map((row, i) => {
       const from = row.choice === "found in package.json" ? row.part : row.choice;
       const has = row.notes || row.docs.length;
       return `<li class="flow-row ${row.label}">
-        <div class="flow-from"><span class="k">${escapeHtml(row.dimensionLabel)}</span><span class="v">${rich(from)}</span></div>
+        <div class="flow-from"><span class="k">${escapeHtml(row.dimensionLabel)}</span><span class="v">${logoImg(rowLogo(row, sel))}<span>${rich(from)}</span></span></div>
         <div class="flow-link" aria-hidden="true"><svg viewBox="0 0 24 12"><path d="M1 6h19M15 1.5 20.5 6 15 10.5"/></svg></div>
-        <div class="flow-to"><span class="k">${row.label === "keep" ? "Stays where it is" : "On Cloudflare"}</span><span class="v">${gloss(rich(row.target))}</span></div>
+        <div class="flow-to"><span class="k">${row.label === "keep" ? "Stays where it is" : "On Cloudflare"}</span><span class="v">${logoImg(targetLogo(row, sel))}<span>${gloss(rich(row.target))}</span></span></div>
         <span class="sr-only">${LABEL_TEXT[row.label] || ""}.</span>
         <div class="flow-foot">${row.effort && SIZE[row.effort] && row.label === "warn" ? `<span class="effort">${cap(SIZE[row.effort])} job</span>` : `<span class="flow-ok">${row.label === "ok" ? "Moves as is" : row.label === "keep" ? "No move needed" : ""}</span>`}${has ? `<button type="button" class="linkbtn flow-more" aria-expanded="false" aria-controls="flow-${i}">How</button>` : ""}</div>
         ${has ? `<div class="flow-body" id="flow-${i}" hidden><p>${gloss(rich(row.notes))}</p>${row.docs.length ? `<div class="docs">${docLinks(row.docs)}</div>` : ""}</div>` : ""}
@@ -724,20 +761,21 @@ function listHtml(r) {
 }
 
 let tIndex = [];
-function mapHtml(r) {
+function mapHtml(r, sel) {
   const targets = [];
   tIndex = r.rows.map((row) => {
-    let i = targets.findIndex((t) => t.target === row.target);
-    if (i < 0) { targets.push({ target: row.target, label: row.label }); i = targets.length - 1; }
+    const logo = targetLogo(row, sel);
+    let i = targets.findIndex((t) => t.target === row.target && t.logo === logo);
+    if (i < 0) { targets.push({ target: row.target, label: row.label, logo }); i = targets.length - 1; }
     return i;
   });
   return `<div class="map">
       <svg class="wires" aria-hidden="true"></svg>
       <ul class="map-col left" aria-label="Your app">${r.rows
-        .map((row) => `<li class="node"><div class="k">${dot(row.label)}${escapeHtml(row.dimensionLabel)}</div><div class="val">${rich(row.choice === "found in package.json" ? row.part : row.choice)}</div>${row.effort && SIZE[row.effort] ? `<div class="eff">${SIZE[row.effort]} job</div>` : ""}</li>`)
+        .map((row) => `<li class="node"><div class="k">${dot(row.label)}${escapeHtml(row.dimensionLabel)}</div><div class="val">${logoImg(rowLogo(row, sel))}<span>${rich(row.choice === "found in package.json" ? row.part : row.choice)}</span></div>${row.effort && SIZE[row.effort] ? `<div class="eff">${SIZE[row.effort]} job</div>` : ""}</li>`)
         .join("")}</ul>
       <ul class="map-col right" aria-label="After the move">${targets
-        .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}<span class="sr-only">. ${LABEL_TEXT[t.label]}.</span></div><div class="val">${gloss(rich(t.target))}</div></li>`)
+        .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}<span class="sr-only">. ${LABEL_TEXT[t.label]}.</span></div><div class="val">${logoImg(t.logo)}<span>${gloss(rich(t.target))}</span></div></li>`)
         .join("")}</ul>
     </div>`;
 }

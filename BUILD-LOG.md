@@ -94,3 +94,10 @@ Notes on anything confusing or slow while building fitcheck and deploying runfit
 
 - **The earlier mobile pass missed two cases**, because it only measured the page before anything was picked or tapped. Long dropdown answers stretched the question grid (481px on a 375px phone), and open glossary notes ran off the right edge. The grid column is now `minmax(0, 1fr)`, so long answers shorten with "...", and on phones glossary notes sit at the bottom of the screen.
 - The clip on `html` hid this from `scrollWidth` checks. Test with the clips turned off, every answer picked and every accordion open.
+
+## 2026-12-17 (evening): company logos
+
+- Logos now sit next to names in "What we found", "Where each part goes" and the dropdowns. This replaces the original "No Cloudflare logos" rule, at Dustin's request. Cloudflare's logo only marks its products in a report and is not used as fitcheck's branding.
+- The files are in `site/public/img/logos`, taken from Simple Icons and gilbarbara/logos (both CC0). The trademarks still belong to each company, and the footer and README say fitcheck isn't affiliated with them.
+- Labels that name several companies, and the few with no file in either set, show no logo.
+- Every logo sits on a white tile, because black marks like Next.js and Vercel would vanish on the dark theme.
