@@ -89,3 +89,8 @@ Notes on anything confusing or slow while building fitcheck and deploying runfit
 - **Phones were zooming the whole page out.** The skill and repo panels couldn't shrink below their command line, and hidden glossary pop-ups still took up width, so the page was 466px wide on a 360px phone. Fixed with `min-width: 0` on the panel grid, `display: none` for closed pop-ups, and `overflow-x: clip` on `html` as a backstop.
 - Tap targets are at least about 36 to 46px on phones, dropdown options are 16px with more padding, and helper text is 15px.
 - At 380px and narrower the scorecard tiles stack, and the "more detail" note on the repo toggle is hidden.
+
+## 2026-12-17 (later still): sideways scroll on phones
+
+- **The earlier mobile pass missed two cases**, because it only measured the page before anything was picked or tapped. Long dropdown answers stretched the question grid (481px on a 375px phone), and open glossary notes ran off the right edge. The grid column is now `minmax(0, 1fr)`, so long answers shorten with "...", and on phones glossary notes sit at the bottom of the screen.
+- The clip on `html` hid this from `scrollWidth` checks. Test with the clips turned off, every answer picked and every accordion open.
