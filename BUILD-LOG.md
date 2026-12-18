@@ -75,3 +75,11 @@ Notes on anything confusing or slow while building fitcheck and deploying runfit
 - **Sources disagree on vinext.** Cloudflare's docs still say beta, but its blog announced vinext 1.0 on 2026-09-28. The rule says "vinext 1.0 (Cloudflare's docs still label it beta)".
 - **Time buckets kept their names** (the owner chose them), with "of hands-on work" under the tile so "About a week" isn't read as calendar time. Difficulty now follows total hours instead of a three-changes bump.
 - **Registrar lookups go to the registry directly** via IANA's RDAP list. rdap.org allows 10 requests per 10 seconds per IP and Workers share IPs, so its 429s had been reported as "registry doesn't publish".
+
+## 2026-12-17 (late): visual report
+
+- **The report has four sections with a sticky bar**: Scorecard, What we found, Cloudflare mapping, Your plan. The bar highlights the section in view.
+- **Scorecard**: a ring split by parts that move as is, need changes or stay, plus a 5-step time meter (striped where unanswered questions could stretch it) and a 3-step difficulty meter. The cost line and "After the move" fold into "Good to know before you move".
+- **Mapping on phones** is now a from → to diagram per part, with notes behind a "How" button. Wider screens keep the wire map.
+- **Plan** steps carry a `stage` from the engine (ready, code, test, live). The plan shows stage counts, a progress bar, and the number circle doubles as the done checkbox.
+- **Phone type** goes from 14px to 16px for body text, with headings, steps and notes raised to match.

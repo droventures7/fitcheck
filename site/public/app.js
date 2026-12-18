@@ -340,11 +340,17 @@ function renderReport({ fresh } = {}) {
   const est = estimate(rules, r, unanswered());
   ans.estimate = est;
   const cost = rules.cost;
+  const hasMap = r.rows.length > 0;
+  const hasPlan = r.steps.length > 0 || hasMap;
   $("#r-top").innerHTML = `
+    <nav class="r-nav" aria-label="Report sections">
+      <a href="#sec-score">Scorecard</a><a href="#sec-found">What we found</a>${hasMap ? `<a href="#sec-map">Cloudflare mapping</a>` : ""}${hasPlan ? `<a href="#sec-plan">Your plan</a>` : ""}
+    </nav>
+    <section id="sec-score" class="sec" aria-label="Scorecard">
     <div class="score">
-      <div class="tile"><span class="tile-k">Answer</span><span class="tile-v answer-word ${ans.tone}" id="answer" tabindex="-1">${escapeHtml(ans.word)}</span></div>
-      <div class="tile"><span class="tile-k">Time</span><span class="tile-v">${escapeHtml(est.time)}</span><span class="tile-sub">of hands-on work${est.dnsWait ? ", plus waiting for DNS to switch over" : ""}</span></div>
-      <div class="tile"><span class="tile-k">Difficulty</span><span class="tile-v">${escapeHtml(est.difficulty)}</span></div>
+      <div class="tile tile-answer">${ring(r)}<div><span class="tile-k">Answer</span><span class="tile-v answer-word ${ans.tone}" id="answer" tabindex="-1">${escapeHtml(ans.word)}</span>${tally(r)}</div></div>
+      <div class="tile"><span class="tile-k">Time</span><span class="tile-v">${escapeHtml(est.time)}</span>${timeMeter(est)}<span class="tile-sub">of hands-on work${est.dnsWait ? ", plus waiting for DNS to switch over" : ""}</span></div>
+      <div class="tile"><span class="tile-k">Difficulty</span><span class="tile-v">${escapeHtml(est.difficulty)}</span>${diffMeter(est)}</div>
     </div>
     <p class="answer-sentence">${escapeHtml(ans.sentence)}</p>
     <p class="est-line">${est.stretchNote ? `${escapeHtml(est.stretchNote)} ` : ""}<button type="button" class="linkbtn est-toggle" aria-expanded="${estOpen}" aria-controls="est-how">How we estimate</button></p>
@@ -352,11 +358,17 @@ function renderReport({ fresh } = {}) {
       ${rules.estimate.method.map((m) => `<p>${escapeHtml(m)}</p>`).join("")}
       <p><a href="https://github.com/droventures7/fitcheck/blob/main/skills/fitcheck/references/rules.json" target="_blank" rel="noopener">See every hour range in rules.json</a></p>
     </div>
-    ${afterMove(r, sel, est)}
-    ${cost ? `<p class="cost">${escapeHtml(cost.text)} <a href="${escapeHtml(rules.docs[cost.docs].url)}" target="_blank" rel="noopener">${escapeHtml(rules.docs[cost.docs].title)}</a></p>` : ""}
+    <details class="know">
+      <summary>Good to know before you move</summary>
+      ${afterMove(r, sel, est)}
+      ${cost ? `<p class="cost">${escapeHtml(cost.text)} <a href="${escapeHtml(rules.docs[cost.docs].url)}" target="_blank" rel="noopener">${escapeHtml(rules.docs[cost.docs].title)}</a></p>` : ""}
+    </details>
     ${sourceLine()}
-    <h2 class="r-h">What we found</h2>
-    <ul class="facts">${facts(r, sel).join("")}</ul>`;
+    </section>
+    <section id="sec-found" class="sec" aria-labelledby="h-found">
+    <h2 class="r-h" id="h-found">What we found</h2>
+    <ul class="facts">${facts(r, sel).join("")}</ul>
+    </section>`;
   const et = $("#r-top .est-toggle");
   et.addEventListener("click", () => {
     estOpen = et.getAttribute("aria-expanded") !== "true";
@@ -371,9 +383,75 @@ function renderReport({ fresh } = {}) {
     })
   );
   renderBottom(r, sel, ans);
+  watchNav();
 }
 
 let estOpen = false;
+
+// ---------- small charts ----------
+
+function counts(r) {
+  const c = { ok: 0, warn: 0, keep: 0 };
+  for (const row of r.rows) if (c[row.label] !== undefined) c[row.label]++;
+  return c;
+}
+
+// A ring split by how many parts move as is, need changes or stay put.
+function ring(r) {
+  const c = counts(r);
+  const total = c.ok + c.warn + c.keep;
+  const R = 26, C = 2 * Math.PI * R;
+  let off = 0;
+  const segs = total
+    ? ["ok", "warn", "keep"].filter((k) => c[k]).map((k) => {
+        const len = (c[k] / total) * C;
+        const gap = total > 1 ? 2 : 0;
+        const el = `<circle class="seg ${k}" r="${R}" cx="32" cy="32" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}"/>`;
+        off += len;
+        return el;
+      }).join("")
+    : "";
+  return `<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="track" r="${R}" cx="32" cy="32"/>${segs}<text x="32" y="36" text-anchor="middle">${total || "?"}</text></svg>`;
+}
+
+function tally(r) {
+  const c = counts(r);
+  const items = [["ok", c.ok, "move as is"], ["warn", c.warn, c.warn === 1 ? "needs changes" : "need changes"], ["keep", c.keep, c.keep === 1 ? "stays" : "stay"]].filter((x) => x[1]);
+  if (!items.length) return "";
+  return `<ul class="tally">${items.map(([k, n, t]) => `<li>${dot(k)}<b>${n}</b> ${t}</li>`).join("")}</ul>`;
+}
+
+const TIME_TICKS = ["Hours", "", "Days", "", "Weeks"];
+function timeMeter(est) {
+  const b = rules.estimate.buckets;
+  const lo = b.findIndex((x) => est.time.startsWith(x.label));
+  let hi = lo;
+  b.forEach((x, i) => { if (i > lo && est.time.toLowerCase().endsWith(x.label.toLowerCase())) hi = i; });
+  return `<div class="meter" aria-hidden="true">${b.map((_, i) => `<span class="${i <= lo ? "on" : i <= hi ? "maybe" : ""}"></span>`).join("")}</div>
+    <div class="ticks" aria-hidden="true">${TIME_TICKS.map((t) => `<span>${t}</span>`).join("")}</div>`;
+}
+
+function diffMeter(est) {
+  const lv = ["Easy", "Medium", "Hard"];
+  const d = lv.indexOf(est.difficulty);
+  return `<div class="meter m3 d${d}" aria-hidden="true">${lv.map((_, i) => `<span class="${i <= d ? "on" : ""}"></span>`).join("")}</div>
+    <div class="ticks t3" aria-hidden="true">${lv.map((t) => `<span>${t}</span>`).join("")}</div>`;
+}
+
+// Highlight the section in view in the section bar.
+let navObs = null;
+function watchNav() {
+  if (navObs) navObs.disconnect();
+  const links = [...document.querySelectorAll(".r-nav a")];
+  if (!links.length || !("IntersectionObserver" in window)) return;
+  navObs = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+    }
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll("#report .sec").forEach((sct) => navObs.observe(sct));
+}
 
 // A few things that work differently once you're on Workers, picked by rules from what we know.
 function afterMove(r, sel, est) {
@@ -543,7 +621,7 @@ function renderBottom(r, sel, ans) {
 
   let parts = "";
   if (r.rows.length) {
-    parts = `<h2 class="r-h">${r.alreadyOnCloudflare ? "What's still somewhere else" : "Where each part goes"}</h2>` + (useMap ? mapHtml(r) : listHtml(r));
+    parts = `<section id="sec-map" class="sec" aria-labelledby="h-map"><h2 class="r-h" id="h-map">${r.alreadyOnCloudflare ? "What's still somewhere else" : "Where each part goes"}</h2>` + (useMap ? mapHtml(r) : listHtml(r)) + `</section>`;
   }
 
   const steps = r.steps;
@@ -552,9 +630,8 @@ function renderBottom(r, sel, ans) {
     const time = stepTime(s);
     return `<li class="step">
       <div class="step-head">
-        <span class="n" aria-hidden="true">${i + 1}</span>
-        <input type="checkbox" id="done-${i}" aria-label="Done: ${escapeHtml(plain(s.title))}">
-        <button type="button" class="step-btn" aria-expanded="false" aria-controls="step-${i}"><span class="t">${rich(s.title)}</span>${CHEV}</button>
+        <label class="n-check"><input type="checkbox" id="done-${i}" aria-label="Done: ${escapeHtml(plain(s.title))}"><span aria-hidden="true">${i + 1}</span></label>
+        <button type="button" class="step-btn" aria-expanded="false" aria-controls="step-${i}"><span class="t">${rich(s.title)}${time ? `<span class="st">${escapeHtml(time)}</span>` : ""}</span>${CHEV}</button>
       </div>
       <div class="step-body" id="step-${i}" hidden>
         ${s.detail ? `<p>${gloss(rich(s.detail))}</p>` : ""}
@@ -566,12 +643,17 @@ function renderBottom(r, sel, ans) {
   };
   const regHint = !sel.registrar && state.host && !r.alreadyOnCloudflare && steps.length
     ? `<p class="muted small">We couldn't tell where your domain is registered, so the plan doesn't include the domain steps yet.</p>` : "";
+  // Group the steps into stages, shown as a short timeline.
+  const STAGES = [["ready", "Get ready"], ["code", "Change the code"], ["test", "Test it online"], ["live", "Switch your domain"]];
+  const groups = STAGES.map(([id, name]) => ({ id, name, items: steps.map((s, i) => [s, i]).filter(([s]) => (s.stage || "code") === id) })).filter((g) => g.items.length);
   const plan = steps.length
-    ? `<h2 class="r-h">Your plan</h2>
-       <ol class="checklist">${steps.map(stepHtml).join("")}</ol>
-       ${regHint}`
+    ? `<section id="sec-plan" class="sec" aria-labelledby="h-plan"><h2 class="r-h" id="h-plan">Your plan</h2>
+       <div class="prog"><div class="prog-bar"><span style="width:0%"></span></div><span class="prog-t" aria-live="polite">0 of ${steps.length} done</span></div>
+       <ol class="stages" aria-hidden="true">${groups.map((g) => `<li><a href="#stage-${g.id}"><b>${g.items.length}</b> ${escapeHtml(g.name)}</a></li>`).join("")}</ol>
+       ${groups.map((g) => `<h3 class="stage-h" id="stage-${g.id}">${escapeHtml(g.name)}</h3><ol class="checklist">${g.items.map(([s, i]) => stepHtml(s, i)).join("")}</ol>`).join("")}
+       ${regHint}</section>`
     : r.rows.length
-      ? `<h2 class="r-h">Your plan</h2><p>Nothing to do. Everything you told us about is already where it needs to be.</p>`
+      ? `<section id="sec-plan" class="sec" aria-labelledby="h-plan"><h2 class="r-h" id="h-plan">Your plan</h2><p>Nothing to do. Everything you told us about is already where it needs to be.</p></section>`
       : "";
 
   box.innerHTML = `${parts}${plan}
@@ -589,7 +671,15 @@ function renderBottom(r, sel, ans) {
       document.getElementById(btn.getAttribute("aria-controls")).hidden = !open;
     })
   );
-  box.querySelectorAll(".step input").forEach((cb) => cb.addEventListener("change", () => cb.closest(".step").classList.toggle("done", cb.checked)));
+  const prog = () => {
+    const all = box.querySelectorAll(".step input");
+    const done = box.querySelectorAll(".step input:checked").length;
+    const bar = box.querySelector(".prog-bar span");
+    if (bar) bar.style.width = `${all.length ? (done / all.length) * 100 : 0}%`;
+    const t = box.querySelector(".prog-t");
+    if (t) t.textContent = `${done} of ${all.length} done`;
+  };
+  box.querySelectorAll(".step input").forEach((cb) => cb.addEventListener("change", () => { cb.closest(".step").classList.toggle("done", cb.checked); prog(); }));
   box.querySelectorAll(".copy-cmd").forEach((b) =>
     b.addEventListener("click", () =>
       navigator.clipboard.writeText(b.dataset.cmd).then(() => {
@@ -605,18 +695,32 @@ function renderBottom(r, sel, ans) {
       const source = [state.host && `a check of ${state.host} (what any browser can see)`, state.repo && `a scan of github.com/${state.repo.repo.owner}/${state.repo.repo.repo}`].filter(Boolean).join(" and ") + ", plus your answers";
       download("FIT-CHECK.md", toMarkdown(rules, r, { title, source, answer: ans, estimate: ans.estimate }));
     });
+  box.querySelectorAll(".flow-more").forEach((b) =>
+    b.addEventListener("click", () => {
+      const open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      b.textContent = open ? "Hide" : "How";
+      document.getElementById(b.getAttribute("aria-controls")).hidden = !open;
+    })
+  );
   if (useMap) drawMap(r);
 }
 
 function listHtml(r) {
-  return `<ul class="parts">${r.rows
-    .map(
-      (row) => `<li>${dot(row.label)}<div>
-        <div class="part">${rich(row.choice === "found in package.json" ? row.part : row.choice)} <span class="arrow" aria-hidden="true">→</span> ${gloss(rich(row.target))}${row.effort && SIZE[row.effort] ? ` <span class="effort">${SIZE[row.effort]} job</span>` : ""}</div>
-        <p>${gloss(rich(row.notes))}</p>
-        ${row.docs.length ? `<div class="docs">${docLinks(row.docs)}</div>` : ""}</div></li>`
-    )
-    .join("")}</ul>`;
+  return `<ol class="flow">${r.rows
+    .map((row, i) => {
+      const from = row.choice === "found in package.json" ? row.part : row.choice;
+      const has = row.notes || row.docs.length;
+      return `<li class="flow-row ${row.label}">
+        <div class="flow-from"><span class="k">${escapeHtml(row.dimensionLabel)}</span><span class="v">${rich(from)}</span></div>
+        <div class="flow-link" aria-hidden="true"><svg viewBox="0 0 24 12"><path d="M1 6h19M15 1.5 20.5 6 15 10.5"/></svg></div>
+        <div class="flow-to"><span class="k">${row.label === "keep" ? "Stays where it is" : "On Cloudflare"}</span><span class="v">${gloss(rich(row.target))}</span></div>
+        <span class="sr-only">${LABEL_TEXT[row.label] || ""}.</span>
+        <div class="flow-foot">${row.effort && SIZE[row.effort] && row.label === "warn" ? `<span class="effort">${cap(SIZE[row.effort])} job</span>` : `<span class="flow-ok">${row.label === "ok" ? "Moves as is" : row.label === "keep" ? "No move needed" : ""}</span>`}${has ? `<button type="button" class="linkbtn flow-more" aria-expanded="false" aria-controls="flow-${i}">How</button>` : ""}</div>
+        ${has ? `<div class="flow-body" id="flow-${i}" hidden><p>${gloss(rich(row.notes))}</p>${row.docs.length ? `<div class="docs">${docLinks(row.docs)}</div>` : ""}</div>` : ""}
+      </li>`;
+    })
+    .join("")}</ol>`;
 }
 
 let tIndex = [];

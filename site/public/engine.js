@@ -112,20 +112,25 @@ export function evaluate(rules, sel, opts = {}) {
   const p = rules.plan;
   const fw = chosen.framework;
   const steps = [];
-  const push = (s) => steps.push(withDocs(rules, s));
+  // Each step belongs to a stage, so the plan can be shown as a short timeline.
+  let stage = "ready";
+  const push = (s) => steps.push({ ...withDocs(rules, s), stage });
   // General plan steps count toward the time estimate; row and problem steps are already in the rows' hours.
-  const pushPlan = (s) => steps.push({ ...withDocs(rules, s), fromPlan: true });
+  const pushPlan = (s) => steps.push({ ...withDocs(rules, s), fromPlan: true, stage });
   (fw && fw.plan_start ? fw.plan_start : p.start).forEach(pushPlan);
   if (!(fw && fw.plan_start) && p.config) pushPlan(p.config);
+  stage = "code";
   if (fw) (fw.steps || []).forEach(push);
-  optionSteps.forEach((s) => steps.push(s));
+  optionSteps.forEach((s) => steps.push({ ...s, stage }));
   // One step per known problem, so the plan reads on its own.
-  for (const b of blockers) steps.push({ who: "claude", title: b.title, detail: b.fix, effort: b.effort, hours: b.hours, docs: b.docs });
+  for (const b of blockers) steps.push({ who: "claude", title: b.title, detail: b.fix, effort: b.effort, hours: b.hours, docs: b.docs, stage });
+  stage = "test";
   pushPlan(fw && fw.plan_secrets ? fw.plan_secrets : p.secrets);
   pushPlan(fw && fw.dev_cmd ? { ...p.test_local, cmd: fw.dev_cmd } : p.test_local);
   pushPlan(fw && fw.deploy_cmd ? { ...p.deploy, cmd: fw.deploy_cmd } : p.deploy);
   pushPlan(p.test_remote);
-  afterSteps.forEach((s) => steps.push(s));
+  afterSteps.forEach((s) => steps.push({ ...s, stage }));
+  stage = "live";
 
   const reg = sel.registrar ? findOption(rules, "registrar", sel.registrar) : null;
   let dnsSteps = reg ? (reg.dns || []).map((s) => withDocs(rules, s)) : [];
@@ -134,7 +139,7 @@ export function evaluate(rules, sel, opts = {}) {
   if (ctx.email && !ctx.dnsCloudflare && reg && !usesCloudflareRegistrar && p.email_records) {
     dnsSteps.unshift(withDocs(rules, { ...p.email_records, detail: p.email_records.detail.replace("{email}", ctx.email) }));
   }
-  dnsSteps.forEach((s) => steps.push({ ...s, phase: "domain" }));
+  dnsSteps.forEach((s) => steps.push({ ...s, phase: "domain", stage }));
   if (!reg || reg.id !== "none") push(p.custom_domain);
   p.finish.forEach(push);
 
