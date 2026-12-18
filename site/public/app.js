@@ -307,8 +307,12 @@ function plainAnswer(r, sel, ctx) {
   if (!r.rows.length) {
     return { word: "Maybe", tone: "muted", sentence: "We couldn't see what your site is built with or where its code runs. Answer the questions below and this will fill in." };
   }
-  const word = { now: "Yes", changes: "Mostly", significant: "Not yet", unknown: "Mostly" }[r.verdict.id] || "Mostly";
-  const tone = { Yes: "ok", Mostly: "warn", "Not yet": "bad" }[word];
+  let word = { now: "Yes", changes: "Mostly", significant: "Not yet", unknown: "Can't tell yet" }[r.verdict.id] || "Mostly";
+  // A site that moves as is, where the only change is a small move of host settings, is a plain yes.
+  const warnRows = r.rows.filter((x) => x.label === "warn");
+  const fwRow = r.rows.find((x) => x.dimension === "framework");
+  if (word === "Mostly" && fwRow && fwRow.label === "ok" && !r.blockers.length && warnRows.every((x) => x.dimension === "host" && x.effort === "small")) word = "Yes";
+  const tone = { Yes: "ok", Mostly: "warn", "Not yet": "bad", "Can't tell yet": "muted" }[word];
   const shortRest = rest.slice(0, 3);
   const sentence = changes.length
     ? cap(joinWords(changes)) + (shortRest.length ? "; " + joinRest(shortRest) : "") + "."
@@ -339,7 +343,7 @@ function renderReport({ fresh } = {}) {
   $("#r-top").innerHTML = `
     <div class="score">
       <div class="tile"><span class="tile-k">Answer</span><span class="tile-v answer-word ${ans.tone}" id="answer" tabindex="-1">${escapeHtml(ans.word)}</span></div>
-      <div class="tile"><span class="tile-k">Time</span><span class="tile-v">${escapeHtml(est.time)}</span>${est.dnsWait ? `<span class="tile-sub">plus waiting for DNS to switch over</span>` : ""}</div>
+      <div class="tile"><span class="tile-k">Time</span><span class="tile-v">${escapeHtml(est.time)}</span><span class="tile-sub">of hands-on work${est.dnsWait ? ", plus waiting for DNS to switch over" : ""}</span></div>
       <div class="tile"><span class="tile-k">Difficulty</span><span class="tile-v">${escapeHtml(est.difficulty)}</span></div>
     </div>
     <p class="answer-sentence">${escapeHtml(ans.sentence)}</p>
@@ -348,6 +352,7 @@ function renderReport({ fresh } = {}) {
       ${rules.estimate.method.map((m) => `<p>${escapeHtml(m)}</p>`).join("")}
       <p><a href="https://github.com/droventures7/fitcheck/blob/main/skills/fitcheck/references/rules.json" target="_blank" rel="noopener">See every hour range in rules.json</a></p>
     </div>
+    ${afterMove(r, sel, est)}
     ${cost ? `<p class="cost">${escapeHtml(cost.text)} <a href="${escapeHtml(rules.docs[cost.docs].url)}" target="_blank" rel="noopener">${escapeHtml(rules.docs[cost.docs].title)}</a></p>` : ""}
     ${sourceLine()}
     <h2 class="r-h">What we found</h2>
@@ -369,6 +374,20 @@ function renderReport({ fresh } = {}) {
 }
 
 let estOpen = false;
+
+// A few things that work differently once you're on Workers, picked by rules from what we know.
+function afterMove(r, sel, est) {
+  if (r.alreadyOnCloudflare || !r.rows.length) return "";
+  const items = [];
+  // The Paid plan point lives in the cost line, which always shows.
+  const db = r.rows.find((x) => x.dimension === "database" && x.label !== "ok");
+  if (db && !["d1", "none"].includes(sel.database)) items.push("Your database stays where it is, so each query travels from Cloudflare to its region. Smart Placement can run the Worker closer to it.");
+  if (["vercel", "netlify"].includes(sel.host)) items.push("Logs and preview deployments aren't automatic. Turn on Workers Logs, and connect your Git repo with Workers Builds for preview links.");
+  if (rules.estimate.server_frameworks.includes(sel.framework)) items.push("Each Worker has 128 MB of memory and no lasting disk, so state lives in a database, KV, R2 or Durable Objects.");
+  if (est.settle) items.push("Allow a few extra hours in the first week for CPU limits, caching and logs.");
+  if (!items.length) return "";
+  return `<div class="after"><p class="after-h">After the move</p><ul>${items.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`;
+}
 
 // Main questions the person hasn't answered yet. They stretch the time estimate.
 function unanswered() {

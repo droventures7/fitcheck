@@ -236,7 +236,7 @@
     },
     "rollbacks": {
       "title": "Worker rollbacks",
-      "url": "https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/"
+      "url": "https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/"
     },
     "images": {
       "title": "Images",
@@ -295,8 +295,8 @@
       "url": "https://developers.cloudflare.com/dns/zone-setups/full-setup/troubleshooting/"
     },
     "browser-rendering": {
-      "title": "Browser Rendering",
-      "url": "https://developers.cloudflare.com/browser-rendering/"
+      "title": "Browser Run",
+      "url": "https://developers.cloudflare.com/browser-run/"
     },
     "python": {
       "title": "Python Workers",
@@ -341,6 +341,94 @@
     "static-migrations": {
       "title": "Static site migration guides",
       "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/"
+    },
+    "pages-migration": {
+      "title": "Moving from Pages to Workers",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/"
+    },
+    "email-routing-dns": {
+      "title": "Email Routing DNS records",
+      "url": "https://developers.cloudflare.com/email-routing/setup/email-routing-dns-records/"
+    },
+    "mongodb": {
+      "title": "MongoDB on Workers",
+      "url": "https://developers.cloudflare.com/workers/databases/third-party-integrations/mongodb/"
+    },
+    "solid": {
+      "title": "Solid on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/solid/"
+    },
+    "qwik": {
+      "title": "Qwik on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/qwik/"
+    },
+    "django": {
+      "title": "Django on Python Workers",
+      "url": "https://developers.cloudflare.com/workers/languages/python/packages/django/"
+    },
+    "emdash": {
+      "title": "EmDash on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/emdash/"
+    },
+    "opennext": {
+      "title": "OpenNext on Workers",
+      "url": "https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/"
+    },
+    "express-tutorial": {
+      "title": "Deploy an Express app",
+      "url": "https://developers.cloudflare.com/workers/tutorials/deploy-an-express-app/"
+    },
+    "hd-tunnel": {
+      "title": "Hyperdrive with a private database",
+      "url": "https://developers.cloudflare.com/hyperdrive/configuration/connect-to-private-database/"
+    },
+    "d1-import": {
+      "title": "Import data into D1",
+      "url": "https://developers.cloudflare.com/d1/best-practices/import-export-data/"
+    },
+    "d1-limits": {
+      "title": "D1 limits",
+      "url": "https://developers.cloudflare.com/d1/platform/limits/"
+    },
+    "r2-migration": {
+      "title": "Moving data to R2",
+      "url": "https://developers.cloudflare.com/r2/data-migration/"
+    },
+    "kv-consistency": {
+      "title": "How KV works",
+      "url": "https://developers.cloudflare.com/kv/concepts/how-kv-works/"
+    },
+    "node-crypto": {
+      "title": "node:crypto on Workers",
+      "url": "https://developers.cloudflare.com/workers/runtime-apis/nodejs/crypto/"
+    },
+    "workflows-limits": {
+      "title": "Workflows limits",
+      "url": "https://developers.cloudflare.com/workflows/reference/limits/"
+    },
+    "workers-cache": {
+      "title": "Workers Cache",
+      "url": "https://developers.cloudflare.com/workers/cache/"
+    },
+    "from-github-pages": {
+      "title": "GitHub Pages to Workers",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/github-pages-to-workers/"
+    },
+    "from-firebase": {
+      "title": "Firebase Hosting to Workers",
+      "url": "https://developers.cloudflare.com/workers/static-assets/migration-guides/firebase-to-workers/"
+    },
+    "smart-placement": {
+      "title": "Smart Placement",
+      "url": "https://developers.cloudflare.com/workers/configuration/placement/"
+    },
+    "websockets": {
+      "title": "WebSockets on Workers",
+      "url": "https://developers.cloudflare.com/workers/runtime-apis/websockets/"
+    },
+    "observability": {
+      "title": "Workers Logs",
+      "url": "https://developers.cloudflare.com/workers/observability/logs/workers-logs/"
     }
   },
   "dimensions": [
@@ -355,16 +443,17 @@
             "label": "warn",
             "effort": "small",
             "part": "Next.js app",
-            "target": "Workers via vinext (beta)",
-            "notes": "Cloudflare's recommended way to run Next.js on Workers. Supports App and Pages Router, Server Components, Server Actions, ISR and middleware. Image optimization is partial. It's in beta, so run `npx vinext check` before you commit to the move.",
+            "target": "Workers via vinext",
+            "notes": "Cloudflare's recommended way to run Next.js on Workers (vinext 1.0; Cloudflare's docs still label it beta). Supports App and Pages Router, Server Components, Server Actions, ISR and middleware. `next/image` needs Cloudflare Images (otherwise `/_next/image` returns 400), ISR needs a persistent cache, and \"use cache\" and Partial Prerendering are only partly supported. Run `npx vinext check` first. If it flags a blocker, the OpenNext adapter (`@opennextjs/cloudflare`) is the fallback. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
               "nextjs",
               "from-vercel-next",
-              "vinext-compat"
+              "vinext-compat",
+              "opennext"
             ],
             "hours": [
               1,
-              3
+              4
             ]
           },
           "steps": [
@@ -381,8 +470,8 @@
             {
               "who": "claude",
               "title": "Add vinext",
-              "cmd": "npx vinext init",
-              "detail": "Pick Cloudflare Workers when asked. Your existing `next dev` keeps working.",
+              "cmd": "npx vinext init --platform=cloudflare --name <app> --cdn-cache=<none|response-store> --data-cache=none --image-optimization=<none|cloudflare-images>",
+              "detail": "Creates `cloudflare.config.ts` instead of a Wrangler config, and `next dev` keeps working. Pick the cache and image options that match your app, because init needs every flag when it isn't run in a terminal.",
               "hours": [
                 0.1,
                 0.25
@@ -395,6 +484,40 @@
             "deps": [
               "next"
             ]
+          },
+          "plan_start": [
+            {
+              "who": "you",
+              "title": "Keep your current host running",
+              "detail": "Don't turn anything off until the new version has worked well for a few days.",
+              "wait": "Nothing to do yet, just don't switch anything off"
+            },
+            {
+              "who": "you",
+              "title": "Log in to Cloudflare",
+              "cmd": "npx cf auth login",
+              "detail": "vinext deploys with Cloudflare's `cf` tool, so log in with it. This opens a browser window where you approve access.",
+              "docs": [
+                "nextjs"
+              ],
+              "hours": [
+                0.05,
+                0.1
+              ]
+            }
+          ],
+          "plan_secrets": {
+            "who": "you",
+            "title": "Add your secret keys",
+            "detail": "Add each secret, like an API key or database address, in the dashboard under Workers & Pages → your Worker → Settings → Variables and Secrets. For testing on your computer, put them in `.dev.vars` or `.env` and keep both out of git.",
+            "docs": [
+              "secrets",
+              "env-vars"
+            ],
+            "hours": [
+              0.1,
+              0.25
+            ]
           }
         },
         {
@@ -402,16 +525,16 @@
           "label": "React Router / Remix",
           "row": {
             "label": "warn",
-            "effort": "medium",
+            "effort": "small",
             "part": "React Router v7 / Remix app",
             "target": "Workers with the Cloudflare Vite plugin",
-            "notes": "React Router v7 runs on Workers through the Cloudflare Vite plugin. Older Remix apps may need upgrading first. Small to medium.",
+            "notes": "React Router v7 and v8 run on Workers through the Cloudflare Vite plugin. SPA mode (`ssr: false`) isn't supported with the plugin, so deploy that build as static files instead. Remix v2 apps should upgrade to React Router first. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
               "react-router"
             ],
             "hours": [
-              2,
-              6
+              1,
+              3
             ]
           },
           "steps": [
@@ -481,7 +604,7 @@
             "effort": "small",
             "part": "Astro site (on-demand rendering)",
             "target": "Workers with @astrojs/cloudflare",
-            "notes": "Swap your host adapter for `@astrojs/cloudflare` (`npx astro add cloudflare`). On Astro 6 / adapter v13+, read bindings with `import { env } from \"cloudflare:workers\"`.",
+            "notes": "Swap your host adapter for `@astrojs/cloudflare` (`npx astro add cloudflare`). On Astro 6 / adapter v13+, read bindings with `import { env } from \"cloudflare:workers\"`. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
               "astro"
             ],
@@ -517,7 +640,7 @@
             "effort": "small",
             "part": "SvelteKit app",
             "target": "Workers with @sveltejs/adapter-cloudflare",
-            "notes": "Swap the adapter in `svelte.config.js`. The Worker entry is `.svelte-kit/cloudflare/_worker.js`.",
+            "notes": "Swap the adapter in `svelte.config.js`. The Worker entry is `.svelte-kit/cloudflare/_worker.js`. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
               "sveltekit"
             ],
@@ -551,7 +674,7 @@
             "effort": "small",
             "part": "Nuxt app",
             "target": "Workers with the Nitro cloudflare preset",
-            "notes": "Set the `cloudflare` preset in `nuxt.config.ts`.",
+            "notes": "Set the `cloudflare` preset in `nuxt.config.ts`. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
               "nuxt"
             ],
@@ -585,7 +708,7 @@
             "effort": "small",
             "part": "Angular app",
             "target": "Workers (static, or server rendering)",
-            "notes": "A plain Angular app is static files. With server rendering, follow Cloudflare's Angular guide.",
+            "notes": "A client-rendered Angular app deploys as static files (the `dist/<project>/browser` folder). For server rendering, start from Cloudflare's Angular guide and check it works for your app.",
             "docs": [
               "angular"
             ],
@@ -608,7 +731,7 @@
             "effort": "small",
             "part": "TanStack Start app",
             "target": "Workers with the Cloudflare Vite plugin",
-            "notes": "Follow Cloudflare's TanStack Start guide to add the Cloudflare plugin and a Wrangler config.",
+            "notes": "Follow Cloudflare's TanStack Start guide to add the Cloudflare plugin and a Wrangler config. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
               "tanstack-start"
             ],
@@ -632,9 +755,10 @@
             "effort": "small",
             "part": "SolidStart or Qwik app",
             "target": "Workers with the framework's Cloudflare preset",
-            "notes": "Both have Cloudflare setups in Cloudflare's framework guides. Switch the build preset or adapter and test.",
+            "notes": "Both have Cloudflare framework guides, and SolidStart on Workers is in beta. Switch the build preset or adapter and test. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
-              "more-frameworks"
+              "solid",
+              "qwik"
             ],
             "hours": [
               1,
@@ -701,7 +825,7 @@
             "effort": "small",
             "part": "Static site generator",
             "target": "Workers static assets",
-            "notes": "The build makes plain files, and those move as they are. Point Workers static assets at the build folder.",
+            "notes": "The build makes plain files, and those move as they are. Point Workers static assets at the build folder, not the repo root: Hugo and Gatsby use `public`, Eleventy and Jekyll `_site`, Docusaurus `build`, VitePress `.vitepress/dist`.",
             "docs": [
               "static-migrations",
               "ssg"
@@ -713,8 +837,14 @@
           },
           "steps": [],
           "config": {
-            "assets_dir": "./",
-            "not_found_handling": "404-page"
+            "assets_dir": "<your build output folder>",
+            "not_found_handling": "404-page",
+            "assets_dir_by_dep": {
+              "@11ty/eleventy": "./_site",
+              "gatsby": "./public",
+              "@docusaurus/core": "./build",
+              "vitepress": "./.vitepress/dist"
+            }
           },
           "detect": {
             "any_deps": [
@@ -744,9 +874,19 @@
               1
             ]
           },
-          "steps": [],
+          "steps": [
+            {
+              "who": "claude",
+              "title": "Keep the site files in their own folder",
+              "detail": "Workers uploads everything in the assets folder, so put only the site's files there, like `public/`. Otherwise config files, notes or secrets in the repo would go online too.",
+              "hours": [
+                0.1,
+                0.25
+              ]
+            }
+          ],
           "config": {
-            "assets_dir": "./",
+            "assets_dir": "./public",
             "not_found_handling": "404-page"
           },
           "detect": {
@@ -784,8 +924,9 @@
             "effort": "medium",
             "part": "Node server",
             "target": "Workers with httpServerHandler (cloudflare:node)",
-            "notes": "Node servers like Express can run on Workers: keep `app.listen` and export `httpServerHandler` from `cloudflare:node`. The real work is in your dependencies: no native modules, no local disk, no in-process timers.",
+            "notes": "Keep `app.listen(port)` and add `export default httpServerHandler({ port })` from `cloudflare:node`. Node.js compatibility is on by default for compatibility dates from 2026-08-04 (add `nodejs_compat` for older dates). The real work is in dependencies and habits: no compiled native modules, no files that must last (the filesystem is in memory), no background work that outlives a request (use Cron Triggers or Queues), and 128 MB of memory. On the Free plan's 10 ms of CPU per request, server rendering often fails with error 1102, so plan for Workers Paid.",
             "docs": [
+              "express-tutorial",
               "express",
               "nodejs"
             ],
@@ -849,9 +990,10 @@
             "effort": "large",
             "part": "Python app",
             "target": "Python Workers, or Cloudflare Containers",
-            "notes": "Python Workers support packages like Django, Flask and FastAPI, but not every library works there. If yours don't, Cloudflare Containers can run the app as it is.",
+            "notes": "Python Workers run Django and Flask (WSGI) and FastAPI (ASGI), and reach Postgres or MySQL through Hyperdrive. Every package must be pure Python or have a Pyodide build, so libraries with C extensions can block the move. If yours don't fit, Cloudflare Containers (Workers Paid plan) can run the app as it is.",
             "docs": [
               "python",
+              "django",
               "containers"
             ],
             "hours": [
@@ -869,7 +1011,7 @@
             "effort": "large",
             "part": "PHP app",
             "target": "Cloudflare Containers, or stay where it is",
-            "notes": "Workers don't run PHP. Cloudflare Containers can run it, or you can keep it on its current host.",
+            "notes": "Workers don't run PHP. Cloudflare Containers (Workers Paid plan) can run it if the app keeps no files on local disk (a container's disk resets when it sleeps) and its database lives elsewhere. Expect 1 to 3 second cold starts. Otherwise keep it on its current host and put Cloudflare in front.",
             "docs": [
               "containers"
             ],
@@ -888,9 +1030,9 @@
             "effort": "large",
             "part": "WordPress site",
             "target": "Stay where it is, or turn it into a static site",
-            "notes": "Workers don't run WordPress. You can keep it on its host, or export it to static files if the site doesn't change often.",
+            "notes": "Workers don't run WordPress, and Cloudflare Containers aren't a good fit because WordPress needs a lasting disk and MySQL. Keep it on its host with Cloudflare in front, export it to static files if it rarely changes, or rebuild on EmDash, an Astro CMS that runs on Workers.",
             "docs": [
-              "containers",
+              "emdash",
               "static-assets"
             ],
             "hours": [
@@ -907,7 +1049,7 @@
             "effort": "large",
             "part": "Rails app",
             "target": "Cloudflare Containers, or stay where it is",
-            "notes": "Workers don't run Ruby. Cloudflare Containers can run the app, or you can keep it on its current host.",
+            "notes": "Workers don't run Ruby. Cloudflare Containers (Workers Paid plan) can run it if the app keeps no files on local disk (a container's disk resets when it sleeps) and its database lives elsewhere. Expect 1 to 3 second cold starts. Otherwise keep it on its current host and put Cloudflare in front.",
             "docs": [
               "containers"
             ],
@@ -926,7 +1068,7 @@
             "effort": "large",
             "part": "Server in another language",
             "target": "Cloudflare Containers, or stay where it is",
-            "notes": "Workers run JavaScript, TypeScript, Python and WebAssembly. A server in another language fits Cloudflare Containers, unless it compiles to WebAssembly.",
+            "notes": "Workers run JavaScript, TypeScript, Python and WebAssembly. Cloudflare Containers (Workers Paid plan) can run it if the app keeps no files on local disk (a container's disk resets when it sleeps) and its database lives elsewhere. Expect 1 to 3 second cold starts. Otherwise keep it on its current host and put Cloudflare in front.",
             "docs": [
               "containers"
             ],
@@ -990,15 +1132,17 @@
             "effort": "small",
             "part": "Vercel config (`vercel.json`, `@vercel/*`)",
             "target": "Wrangler config + `_redirects` / `_headers`",
-            "notes": "Workers don't read `vercel.json`. Move redirects, headers and crons. Vercel-only packages stop working off Vercel: `@vercel/analytics`, `@vercel/speed-insights`, `@vercel/og`, `@vercel/blob`, `@vercel/kv`, `@vercel/postgres`.",
+            "notes": "Workers don't read `vercel.json`, so move redirects and headers to your framework config or `_headers` / `_redirects`, and crons to Cron Triggers. Copy env vars with `vercel env pull`, then `npx wrangler secret bulk`. Public build-time variables (`NEXT_PUBLIC_*`, `VITE_*`) must be set where the build runs. Add a `_headers` rule so hashed assets keep long caching, because Workers sends `max-age=0` by default. Vercel-only packages stop working: `@vercel/analytics` (use Web Analytics), `@vercel/blob` (R2), `@vercel/kv` (KV), `@vercel/postgres` (Hyperdrive) and `@vercel/og`.",
             "docs": [
               "from-vercel",
+              "headers",
               "redirects",
-              "headers"
+              "web-analytics",
+              "workers-cache"
             ],
             "hours": [
-              0.5,
-              1
+              1,
+              2
             ]
           },
           "detect": {
@@ -1054,7 +1198,7 @@
             "effort": "medium",
             "part": "Render service",
             "target": "Workers (request-based) or Cloudflare Containers",
-            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. Cloudflare Containers needs the Workers Paid plan and runs behind a Worker. Data on disk volumes moves to R2, D1 or Durable Objects. If a rewrite isn't worth it, keep the server and put Cloudflare in front.",
             "docs": [
               "limits",
               "containers"
@@ -1078,7 +1222,7 @@
             "effort": "medium",
             "part": "Railway service",
             "target": "Workers (request-based) or Cloudflare Containers",
-            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. Cloudflare Containers needs the Workers Paid plan and runs behind a Worker. Data on disk volumes moves to R2, D1 or Durable Objects. If a rewrite isn't worth it, keep the server and put Cloudflare in front.",
             "docs": [
               "limits",
               "containers"
@@ -1103,7 +1247,7 @@
             "effort": "medium",
             "part": "Fly.io app",
             "target": "Workers (request-based) or Cloudflare Containers",
-            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. Cloudflare Containers needs the Workers Paid plan and runs behind a Worker. Data on disk volumes moves to R2, D1 or Durable Objects. If a rewrite isn't worth it, keep the server and put Cloudflare in front.",
             "docs": [
               "limits",
               "containers"
@@ -1127,7 +1271,7 @@
             "effort": "medium",
             "part": "Heroku app",
             "target": "Workers (request-based) or Cloudflare Containers",
-            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. Cloudflare Containers needs the Workers Paid plan and runs behind a Worker. Data on disk volumes moves to R2, D1 or Durable Objects. If a rewrite isn't worth it, keep the server and put Cloudflare in front.",
             "docs": [
               "limits",
               "containers"
@@ -1151,7 +1295,7 @@
             "effort": "medium",
             "part": "DigitalOcean app",
             "target": "Workers (request-based) or Cloudflare Containers",
-            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. Cloudflare Containers needs the Workers Paid plan and runs behind a Worker. Data on disk volumes moves to R2, D1 or Durable Objects. If a rewrite isn't worth it, keep the server and put Cloudflare in front.",
             "docs": [
               "limits",
               "containers"
@@ -1171,7 +1315,7 @@
             "effort": "medium",
             "part": "Long-running server (container)",
             "target": "Workers (request-based) or Cloudflare Containers",
-            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. Cloudflare Containers needs the Workers Paid plan and runs behind a Worker. Data on disk volumes moves to R2, D1 or Durable Objects. If a rewrite isn't worth it, keep the server and put Cloudflare in front.",
             "docs": [
               "limits",
               "containers"
@@ -1196,7 +1340,7 @@
             "effort": "medium",
             "part": "Your own server",
             "target": "Workers (request-based) or Cloudflare Containers",
-            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. If the app needs system packages (ffmpeg, ImageMagick, Python), keep it where it is or look at Cloudflare Containers.",
+            "notes": "Container hosts keep a server process running; Workers run per request. Look for `app.listen`, disk volumes and in-process timers. Cloudflare Containers needs the Workers Paid plan and runs behind a Worker. Data on disk volumes moves to R2, D1 or Durable Objects. If a rewrite isn't worth it, keep the server and put Cloudflare in front.",
             "docs": [
               "limits",
               "containers"
@@ -1258,7 +1402,7 @@
             "target": "Depends on what runs there",
             "notes": "Firebase Hosting static files map to Workers static assets. Cloud Run or App Engine servers need a closer look, like any container.",
             "docs": [
-              "static-assets",
+              "from-firebase",
               "containers"
             ],
             "hours": [
@@ -1317,7 +1461,7 @@
             "target": "Workers static assets",
             "notes": "Static files move as-is. Cloudflare has a GitHub Pages migration guide.",
             "docs": [
-              "migrations",
+              "from-github-pages",
               "ssg"
             ],
             "hours": [
@@ -1462,7 +1606,7 @@
             "effort": "small",
             "part": "Supabase database",
             "target": "Keep Supabase",
-            "notes": "`supabase-js` talks over HTTPS, so it works from a Worker as-is. If you also connect to Supabase Postgres directly (`pg`, Drizzle, Prisma), use Hyperdrive with Supabase's direct connection string. Moving the data would add risk for no gain.",
+            "notes": "`supabase-js` talks over HTTPS, so it works from a Worker as-is. If you also connect to Supabase Postgres directly (`pg`, Drizzle, Prisma), use Hyperdrive with Supabase's direct connection string. Moving the data would add risk for no gain. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it.",
             "docs": [
               "hd-supabase"
             ],
@@ -1486,7 +1630,7 @@
             "effort": "small",
             "part": "Neon",
             "target": "Keep it, connect through Hyperdrive or Neon's driver",
-            "notes": "Keep your database. Connect through Hyperdrive, or use Neon's serverless driver as in Cloudflare's Neon guide.",
+            "notes": "Keep your database. Connect through Hyperdrive, or use Neon's serverless driver as in Cloudflare's Neon guide. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it. Hyperdrive caches reads by default, so turn caching off for sign-in or permission checks.",
             "docs": [
               "neon",
               "hyperdrive"
@@ -1522,10 +1666,12 @@
             "effort": "small",
             "part": "Managed Postgres",
             "target": "Keep it, connect through Hyperdrive",
-            "notes": "Keep your database. Create a Hyperdrive config with its connection string and read it from the binding. If it's on a private network (e.g. Fly Postgres), check it can be reached.",
+            "notes": "Keep your database. Create a Hyperdrive config and connect with `pg` (8.16.3 or later) or `postgres` (3.4.5 or later). If it's only reachable on a private network, like RDS in a VPC or Fly Postgres, run a Cloudflare Tunnel next to it and point Hyperdrive at the tunnel. Hyperdrive doesn't support `LISTEN/NOTIFY`. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it. Hyperdrive caches reads by default, so turn caching off for sign-in or permission checks.",
             "docs": [
               "hyperdrive",
-              "hd-postgres"
+              "hd-postgres",
+              "hd-tunnel",
+              "smart-placement"
             ],
             "hours": [
               0.5,
@@ -1537,7 +1683,7 @@
               "who": "you",
               "title": "Create a Hyperdrive config",
               "cmd": "npx wrangler hyperdrive create my-db --connection-string=\"<your Postgres URL>\"",
-              "detail": "Paste the connection string in your terminal, not in a config file. Add the binding it prints to `wrangler.jsonc`.",
+              "detail": "Paste the connection string in your terminal, not in a config file, then add the binding it prints to your Wrangler config.",
               "hours": [
                 0.1,
                 0.25
@@ -1555,13 +1701,13 @@
         },
         {
           "id": "planetscale",
-          "label": "PlanetScale",
+          "label": "PlanetScale (MySQL or Postgres)",
           "row": {
             "label": "keep",
             "effort": "small",
             "part": "PlanetScale",
             "target": "Keep it, connect through Hyperdrive",
-            "notes": "Keep your database. Connect through Hyperdrive, or use PlanetScale's driver as in Cloudflare's PlanetScale guide.",
+            "notes": "Keep your database. Connect through Hyperdrive, Cloudflare's recommended route, or PlanetScale's own driver. Use a `postgres://` connection string for PlanetScale Postgres. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it. Hyperdrive caches reads by default, so turn caching off for sign-in or permission checks.",
             "docs": [
               "planetscale",
               "hd-mysql"
@@ -1587,7 +1733,8 @@
             "any_deps": [
               "@planetscale/database"
             ]
-          }
+          },
+          "short": "PlanetScale"
         },
         {
           "id": "mysql",
@@ -1597,7 +1744,7 @@
             "effort": "small",
             "part": "MySQL",
             "target": "Keep it, connect through Hyperdrive",
-            "notes": "Keep your database and connect through Hyperdrive.",
+            "notes": "Keep your database and connect through Hyperdrive. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it. Hyperdrive caches reads by default, so turn caching off for sign-in or permission checks.",
             "docs": [
               "hyperdrive",
               "hd-mysql"
@@ -1656,7 +1803,7 @@
             "effort": "small",
             "part": "Turso",
             "target": "Keep it",
-            "notes": "Keep your database and connect over HTTP, as in Cloudflare's Turso guide.",
+            "notes": "Keep your database and connect over HTTP, as in Cloudflare's Turso guide. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it.",
             "docs": [
               "turso"
             ],
@@ -1679,7 +1826,7 @@
             "effort": "small",
             "part": "Upstash Redis",
             "target": "Keep it",
-            "notes": "Keep it. Upstash's HTTP client works on Workers, as in Cloudflare's Upstash guide.",
+            "notes": "Keep it. Upstash's HTTP client works on Workers, as in Cloudflare's Upstash guide. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it.",
             "docs": [
               "upstash"
             ],
@@ -1702,7 +1849,7 @@
             "effort": "medium",
             "part": "Redis",
             "target": "Keep Redis, check the connection",
-            "notes": "Keep the data. Test your Redis client over TCP sockets, or move to an HTTP-based Redis like Upstash.",
+            "notes": "TCP clients like `ioredis` and `node-redis` can connect through Node.js compatibility. This is community-tested, not in Cloudflare's docs. Create the client inside the request handler and don't rely on pub/sub. For a private Redis, use a Cloudflare Tunnel, or switch to an HTTP Redis like Upstash. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it.",
             "docs": [
               "tcp",
               "upstash"
@@ -1728,9 +1875,11 @@
             "effort": "large",
             "part": "SQLite file database",
             "target": "D1 (SQLite-based)",
-            "notes": "A local SQLite file and native drivers like `better-sqlite3` can't run on Workers. D1 is SQLite-based, but moving the data is a migration fitcheck doesn't do.",
+            "notes": "Native drivers like `better-sqlite3` can't run on Workers. D1 allows up to 10 GB per database on Paid (500 MB on Free). D1 can't import a raw `.sqlite3` file: export with `sqlite3 app.db .dump > dump.sql`, import with `npx wrangler d1 execute DB --remote --file=dump.sql`, then rewrite queries to D1's async API.",
             "docs": [
-              "d1"
+              "d1",
+              "d1-import",
+              "d1-limits"
             ],
             "hours": [
               8,
@@ -1743,7 +1892,7 @@
               "effort": "large",
               "what": "The app can't open its database.",
               "why": "Workers have no persistent disk and can't load native modules like `better-sqlite3`.",
-              "fix": "Move to D1 (SQLite-based) and migrate the data, or keep the app on its current host.",
+              "fix": "Export with `sqlite3 app.db .dump > dump.sql`, import into D1 with `npx wrangler d1 execute DB --remote --file=dump.sql`, and rewrite queries to D1's async API. Or keep the app on its current host.",
               "docs": [
                 "d1",
                 "fs"
@@ -1766,16 +1915,18 @@
           "label": "MongoDB",
           "row": {
             "label": "warn",
-            "effort": "medium",
+            "effort": "small",
             "part": "MongoDB",
-            "target": "Keep MongoDB, verify the driver",
-            "notes": "Keep the database. Whether your MongoDB driver runs on Workers isn't confirmed in Cloudflare's docs: test it, or use MongoDB's HTTP-based access.",
+            "target": "Keep MongoDB, use the official driver",
+            "notes": "Keep the database. Cloudflare documents the official `mongodb` driver (and Mongoose 9 or later) on Workers. Each request opens a new connection, about 300 ms, so for busy apps hold the client in a Durable Object (about 35 ms when warm). Hyperdrive doesn't support MongoDB. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it.",
             "docs": [
-              "nodejs"
+              "mongodb",
+              "durable-objects",
+              "smart-placement"
             ],
             "hours": [
-              8,
-              24
+              1,
+              4
             ]
           },
           "detect": {
@@ -1790,10 +1941,10 @@
           "label": "Firebase / Firestore",
           "row": {
             "label": "warn",
-            "effort": "medium",
+            "effort": "large",
             "part": "Firestore",
-            "target": "Keep Firestore, verify the SDK",
-            "notes": "Keep your data in Firestore. Whether the Firebase SDK you use runs on Workers isn't confirmed: test it in `wrangler dev`.",
+            "target": "Keep Firestore, call it over REST",
+            "notes": "Keep your data in Firestore. `firebase-admin` doesn't run on Workers, so rewrite server-side reads and writes to the Firestore REST API with a service-account token. Browser-side Firebase code is unaffected.",
             "docs": [
               "nodejs"
             ],
@@ -1818,7 +1969,7 @@
             "effort": "small",
             "part": "DynamoDB",
             "target": "Keep it, check the AWS SDK",
-            "notes": "Keep the database. Test the AWS SDK on Workers with Node.js compatibility turned on.",
+            "notes": "Keep the database. Node.js compatibility is on by default for compatibility dates from 2026-08-04 (add `nodejs_compat` for older dates). Test the AWS SDK on Workers. If it fails, `aws4fetch` signs plain HTTP calls to DynamoDB.",
             "docs": [
               "nodejs"
             ],
@@ -1842,7 +1993,7 @@
             "effort": "small",
             "part": "Convex",
             "target": "Keep it",
-            "notes": "It's a hosted service your app calls over the internet. Keep it and add the new address where Convex asks for one.",
+            "notes": "It's a hosted service your app calls over the internet. Keep it and add the new address where Convex asks for one. Every query now travels from Cloudflare to your database's region. Smart Placement can run the Worker closer to it.",
             "docs": [
               "env-vars"
             ],
@@ -1890,7 +2041,7 @@
             "effort": "medium",
             "part": "SQL Server",
             "target": "Keep it, check the connection",
-            "notes": "Hyperdrive covers Postgres and MySQL, not SQL Server. Test your driver over TCP sockets, or put a small API in front of the database.",
+            "notes": "Hyperdrive doesn't support SQL Server, and Cloudflare doesn't document a driver for it. Test yours over TCP sockets, reach a private server through a Cloudflare Tunnel, or put a small HTTP API in front of the database.",
             "docs": [
               "tcp",
               "hyperdrive"
@@ -1981,7 +2132,7 @@
             "effort": "small",
             "part": "Clerk",
             "target": "Keep Clerk",
-            "notes": "Keep it. Check Clerk's docs for your framework on Workers, and add the new domain in Clerk.",
+            "notes": "Keep it. Clerk has Workers-ready packages for most frameworks. Add the new domain in Clerk.",
             "docs": [
               "secrets",
               "env-vars"
@@ -2020,7 +2171,7 @@
             "effort": "small",
             "part": "Auth0",
             "target": "Keep it",
-            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "notes": "Keep it. Add the new domain to its allowed origins and callback URLs. If your server checks tokens with the provider's Node SDK, test that it runs on Workers. Checking the token with `jose` against the provider's public keys always works.",
             "docs": [
               "secrets",
               "env-vars"
@@ -2042,18 +2193,18 @@
           "id": "firebase-auth",
           "label": "Firebase Auth",
           "row": {
-            "label": "keep",
+            "label": "warn",
             "effort": "small",
             "part": "Firebase Auth",
-            "target": "Keep it",
-            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "target": "Keep Firebase Auth, verify tokens with jose",
+            "notes": "Keep Firebase Auth for sign-in. If your server checks ID tokens with `firebase-admin`, that won't run on Workers, so verify the token with `jose` against Google's public keys instead. Add the new domain to Firebase's authorized domains.",
             "docs": [
-              "secrets",
+              "nodejs",
               "env-vars"
             ],
             "hours": [
-              0.25,
-              0.5
+              1,
+              3
             ]
           }
         },
@@ -2065,7 +2216,7 @@
             "effort": "small",
             "part": "Amazon Cognito",
             "target": "Keep it",
-            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "notes": "Keep it. Add the new domain to its allowed origins and callback URLs. If your server checks tokens with the provider's Node SDK, test that it runs on Workers. Checking the token with `jose` against the provider's public keys always works.",
             "docs": [
               "secrets",
               "env-vars"
@@ -2090,7 +2241,7 @@
             "effort": "small",
             "part": "WorkOS",
             "target": "Keep it",
-            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "notes": "Keep it. Add the new domain to its allowed origins and callback URLs. If your server checks tokens with the provider's Node SDK, test that it runs on Workers. Checking the token with `jose` against the provider's public keys always works.",
             "docs": [
               "secrets",
               "env-vars"
@@ -2115,7 +2266,7 @@
             "effort": "small",
             "part": "Kinde",
             "target": "Keep it",
-            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "notes": "Keep it. Add the new domain to its allowed origins and callback URLs. If your server checks tokens with the provider's Node SDK, test that it runs on Workers. Checking the token with `jose` against the provider's public keys always works.",
             "docs": [
               "secrets",
               "env-vars"
@@ -2140,7 +2291,7 @@
             "effort": "small",
             "part": "Stytch",
             "target": "Keep it",
-            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "notes": "Keep it. Add the new domain to its allowed origins and callback URLs. If your server checks tokens with the provider's Node SDK, test that it runs on Workers. Checking the token with `jose` against the provider's public keys always works.",
             "docs": [
               "secrets",
               "env-vars"
@@ -2165,7 +2316,7 @@
             "effort": "small",
             "part": "Better Auth",
             "target": "Keep it, check its database",
-            "notes": "Better Auth is TypeScript and runs in your app. The work is pointing it at a database that works from Workers, like D1 or one through Hyperdrive.",
+            "notes": "Better Auth runs on Workers. Point it at D1 or a database through Hyperdrive, create the auth instance per request, and run schema migrations from its CLI against a local copy or through an endpoint, because the CLI can't reach D1 directly. Password hashing often goes over the Free plan's 10 ms of CPU per request, so plan for Workers Paid.",
             "docs": [
               "d1",
               "hyperdrive"
@@ -2189,7 +2340,7 @@
             "effort": "medium",
             "part": "Auth.js / NextAuth",
             "target": "Keep it, verify on Workers",
-            "notes": "Support depends on the adapter and runtime. Test sign-in on `wrangler dev`, and update OAuth callback URLs at each provider.",
+            "notes": "Support depends on the adapter and runtime. Test sign-in on `wrangler dev`, and update OAuth callback URLs at each provider. Since September 2025 Auth.js only gets security and urgent fixes, so consider Better Auth for new work. Password hashing often goes over the Free plan's 10 ms of CPU per request, so plan for Workers Paid.",
             "docs": [
               "nodejs"
             ],
@@ -2213,8 +2364,9 @@
             "effort": "small",
             "part": "Custom auth (JWT / password hashing)",
             "target": "Same code, Workers-friendly libraries",
-            "notes": "`bcrypt` and `argon2` are native modules and won't load. `bcryptjs` reads existing bcrypt hashes. `jose` is the Web Crypto option for JWTs. Pure-JS hashing is CPU-heavy: check it against your plan's CPU limit.",
+            "notes": "`bcrypt` and `argon2` are native modules and won't load, and Workers' `node:crypto` has no argon2. `bcryptjs` reads existing bcrypt hashes, new hashes can use Web Crypto PBKDF2 or `node:crypto` scrypt, and `jose` handles JWTs. Password hashing often goes over the Free plan's 10 ms of CPU per request, so plan for Workers Paid.",
             "docs": [
+              "node-crypto",
               "nodejs",
               "limits"
             ],
@@ -2229,7 +2381,7 @@
               "effort": "small",
               "what": "Login fails until `bcrypt` / `argon2` is replaced.",
               "why": "Workers can't load compiled Node.js add-ons.",
-              "fix": "Swap to `bcryptjs` (reads the same hashes) or Web Crypto PBKDF2. Don't change the hash format without a plan for existing users.",
+              "fix": "Swap to `bcryptjs`, which reads the same hashes, or Web Crypto PBKDF2. Don't change the hash format without a plan for existing users.",
               "docs": [
                 "nodejs",
                 "limits"
@@ -2258,7 +2410,7 @@
             "effort": "small",
             "part": "Self-hosted login",
             "target": "Keep it",
-            "notes": "Keep it. Add the new domain to its allowed domains and callback URLs.",
+            "notes": "Keep it. Add the new domain to its allowed origins and callback URLs. If your server checks tokens with the provider's Node SDK, test that it runs on Workers. Checking the token with `jose` against the provider's public keys always works.",
             "docs": [
               "secrets",
               "env-vars"
@@ -2385,10 +2537,11 @@
             "effort": "small",
             "part": "Amazon S3",
             "target": "Keep S3, or R2 later",
-            "notes": "The AWS SDK keeps working against S3. R2 has an S3-compatible API if you move later; moving existing files is a separate data move.",
+            "notes": "The AWS SDK keeps working against S3. R2 has an S3-compatible API if you move later; moving existing files is a separate data move. To move to R2 later, Super Slurper copies everything at once and Sippy copies each file the first time it's read.",
             "docs": [
               "r2",
-              "r2-s3"
+              "r2-s3",
+              "r2-migration"
             ],
             "hours": [
               0.25,
@@ -2409,10 +2562,11 @@
             "effort": "small",
             "part": "S3-compatible storage",
             "target": "Keep S3, or R2 later",
-            "notes": "The AWS SDK keeps working against S3. R2 has an S3-compatible API if you move later; moving existing files is a separate data move.",
+            "notes": "The AWS SDK keeps working against S3. R2 has an S3-compatible API if you move later; moving existing files is a separate data move. To move to R2 later, Super Slurper copies everything at once and Sippy copies each file the first time it's read.",
             "docs": [
               "r2",
-              "r2-s3"
+              "r2-s3",
+              "r2-migration"
             ],
             "hours": [
               0.25,
@@ -2447,9 +2601,10 @@
             "effort": "small",
             "part": "Google Cloud Storage",
             "target": "Keep it",
-            "notes": "Keep it. Test Google's SDK on Workers, or call the storage API over HTTPS.",
+            "notes": "Keep it. Test Google's SDK on Workers, or call the storage API over HTTPS. To move to R2 later, Super Slurper copies everything at once and Sippy copies each file the first time it's read.",
             "docs": [
-              "nodejs"
+              "nodejs",
+              "r2-migration"
             ],
             "hours": [
               0.5,
@@ -2493,7 +2648,7 @@
             "effort": "small",
             "part": "Firebase Storage",
             "target": "Keep it",
-            "notes": "Keep it and add the new domain to Firebase's allowed domains.",
+            "notes": "Keep it and add the new domain to Firebase's allowed domains. If your server uses `firebase-admin` for storage, switch those calls to the Cloud Storage JSON API.",
             "docs": [
               "env-vars"
             ],
@@ -2562,10 +2717,11 @@
             "effort": "medium",
             "part": "Netlify Blobs",
             "target": "R2 (files) or KV (small values)",
-            "notes": "Netlify-only SDK. Rewrite the calls and copy the data.",
+            "notes": "Netlify-only SDK. Rewrite the calls and copy the data. KV writes can take 60 seconds or more to show up everywhere, so use D1 or Durable Objects for data you read right after writing.",
             "docs": [
               "r2",
-              "kv"
+              "kv",
+              "kv-consistency"
             ],
             "hours": [
               2,
@@ -2670,7 +2826,7 @@
               "effort": "medium",
               "what": "Uploaded or generated files are gone on the next request.",
               "why": "Workers don't have a persistent disk. `/tmp` is per request and counts against memory.",
-              "fix": "Stream uploads straight to R2 (or your storage provider). Replace `multer({ dest })` with `request.formData()`.",
+              "fix": "Stream small uploads to R2 with `request.formData()` instead of `multer({ dest })`. For large files, upload from the browser straight to R2 with a presigned URL, because request bodies cap at 100 MB on Free and Pro and a Worker has 128 MB of memory.",
               "docs": [
                 "fs",
                 "r2"
@@ -2739,7 +2895,7 @@
             "effort": "small",
             "part": "Scheduled jobs on your host",
             "target": "Cron Triggers",
-            "notes": "Add the schedule to `triggers.crons` and call your job from a `scheduled()` handler. On the Free plan, one run has a low cap on outgoing requests: check limits if a job loops over many users.",
+            "notes": "Add each schedule to `triggers.crons` (times are UTC) and run the job from a `scheduled()` handler. Free plan: 5 cron triggers per account and 10 ms of CPU per run. Paid: 30 seconds by default, up to 5 minutes, or 15 minutes for jobs that run hourly or less often. Crons start the moment you deploy, so switch the old scheduler off or guard the job so it doesn't run twice.",
             "docs": [
               "cron",
               "limits"
@@ -2779,7 +2935,7 @@
             "effort": "small",
             "part": "Crontab on a server",
             "target": "Cron Triggers",
-            "notes": "Add the schedule to `triggers.crons` and call your job from a `scheduled()` handler. On the Free plan, one run has a low cap on outgoing requests: check limits if a job loops over many users.",
+            "notes": "Add each schedule to `triggers.crons` (times are UTC) and run the job from a `scheduled()` handler. Free plan: 5 cron triggers per account and 10 ms of CPU per run. Paid: 30 seconds by default, up to 5 minutes, or 15 minutes for jobs that run hourly or less often. Crons start the moment you deploy, so switch the old scheduler off or guard the job so it doesn't run twice.",
             "docs": [
               "cron",
               "limits"
@@ -2948,13 +3104,14 @@
             "label": "warn",
             "effort": "large",
             "part": "Heavy or long-running work",
-            "target": "Workflows / Queues, or keep elsewhere",
-            "notes": "Workers cap CPU time and memory (128 MB). Split long work into steps with Workflows or Queues, or keep heavy processing on another service.",
+            "target": "Workflows or Queues, Containers, or keep elsewhere",
+            "notes": "A Worker has 128 MB of memory and limited CPU per request (up to 5 minutes on Paid). Split the job into Workflows steps, which have no wall-clock limit, or Queue messages. For ffmpeg-type work, Cloudflare Containers (Workers Paid) can run it. For scraping, use Browser Run.",
             "docs": [
               "workflows",
+              "workflows-limits",
               "queues",
-              "limits",
-              "containers"
+              "containers",
+              "browser-rendering"
             ],
             "hours": [
               8,
@@ -3045,15 +3202,15 @@
           "dns": [
             {
               "who": "you",
-              "title": "Clear the hostname in DNS",
-              "detail": "Your domain already uses Cloudflare DNS, so open DNS → Records and delete any A, AAAA or CNAME record for the address you'll use, like a CNAME to Vercel. A custom domain can't be added while one exists, but leave the MX and TXT records alone.",
+              "title": "Your DNS is already on Cloudflare",
+              "detail": "No nameserver change needed. Deploy and test on the workers.dev address first. The next step swaps your address's DNS record for the new version.",
               "docs": [
                 "custom-domains",
                 "registrar"
               ],
               "hours": [
-                0.1,
-                0.25
+                0.05,
+                0.1
               ]
             }
           ]
@@ -3062,6 +3219,18 @@
           "id": "godaddy",
           "label": "GoDaddy",
           "dns": [
+            {
+              "who": "you",
+              "title": "Lower your DNS TTL a day ahead",
+              "detail": "At your current DNS provider, set the TTL on your root and www records as low as it allows, like 300 seconds. The switch, and a rollback if you need one, then take effect faster.",
+              "docs": [
+                "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
+              ]
+            },
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
@@ -3078,7 +3247,7 @@
             {
               "who": "you",
               "title": "Delete GoDaddy's parked A records",
-              "detail": "In Cloudflare, open DNS → Records and delete any A record on `@` pointing to 3.33.130.190 or 15.197.148.33. Those are GoDaddy's parking page, and if they stay your custom domain won't attach.",
+              "detail": "In Cloudflare, open DNS → Records. If an A record on `@` points at GoDaddy's parking page (often 3.33.130.190 and 15.197.148.33), delete it. Leave records for a real, working site alone until the custom domain step.",
               "docs": [
                 "godaddy-parked",
                 "full-setup"
@@ -3091,15 +3260,12 @@
             {
               "who": "you",
               "title": "Turn off DNSSEC at GoDaddy",
-              "detail": "In GoDaddy, go to Domain Portfolio → your domain → DNS → DNSSEC and turn it off. Wait up to 90 minutes for it to clear before changing nameservers, or the domain can stop working.",
+              "detail": "If DNSSEC is on, turn it off at GoDaddy (Domain Portfolio → your domain → DNS → DNSSEC). Then wait until `dig DS yourdomain.com +short` returns nothing, which for most domains takes 24 to 48 hours. Switch nameservers before then and the domain can go offline for anyone whose network checks DNSSEC. If DNSSEC was never on, skip this step.",
               "docs": [
                 "godaddy-dnssec",
                 "dnssec"
               ],
-              "hours": [
-                0.1,
-                0.25
-              ]
+              "wait": "Up to 1 to 2 days for the old DNSSEC record to expire"
             },
             {
               "who": "you",
@@ -3132,6 +3298,18 @@
           "dns": [
             {
               "who": "you",
+              "title": "Lower your DNS TTL a day ahead",
+              "detail": "At your current DNS provider, set the TTL on your root and www records as low as it allows, like 300 seconds. The switch, and a rollback if you need one, then take effect faster.",
+              "docs": [
+                "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
+              ]
+            },
+            {
+              "who": "you",
               "title": "Add your domain to Cloudflare",
               "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
@@ -3146,15 +3324,12 @@
             {
               "who": "you",
               "title": "Turn off DNSSEC at Namecheap",
-              "detail": "Namecheap → Domain List → Manage → Advanced DNS → switch DNSSEC off if it's on. Allow about an hour.",
+              "detail": "If DNSSEC is on, turn it off at Namecheap (Domain List → Manage → Advanced DNS). Then wait until `dig DS yourdomain.com +short` returns nothing, which for most domains takes 24 to 48 hours. Switch nameservers before then and the domain can go offline for anyone whose network checks DNSSEC. If DNSSEC was never on, skip this step.",
               "docs": [
                 "namecheap-dnssec",
                 "dnssec"
               ],
-              "hours": [
-                0.1,
-                0.25
-              ]
+              "wait": "Up to 1 to 2 days for the old DNSSEC record to expire"
             },
             {
               "who": "you",
@@ -3187,6 +3362,18 @@
           "dns": [
             {
               "who": "you",
+              "title": "Lower your DNS TTL a day ahead",
+              "detail": "At your current DNS provider, set the TTL on your root and www records as low as it allows, like 300 seconds. The switch, and a rollback if you need one, then take effect faster.",
+              "docs": [
+                "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
+              ]
+            },
+            {
+              "who": "you",
               "title": "Add your domain to Cloudflare",
               "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
@@ -3200,8 +3387,18 @@
             },
             {
               "who": "you",
+              "title": "Turn off DNSSEC at Squarespace",
+              "detail": "At account.squarespace.com/domains, open your domain's DNS settings and switch DNSSEC off. Then wait until `dig DS yourdomain.com +short` returns nothing, usually 24 to 48 hours. If Squarespace only offers this inside the nameserver change, do that step only once every record is copied and you can wait a day.",
+              "docs": [
+                "squarespace-dnssec",
+                "dnssec"
+              ],
+              "wait": "Up to 1 to 2 days for the old DNSSEC record to expire"
+            },
+            {
+              "who": "you",
               "title": "Switch nameservers to Cloudflare",
-              "detail": "At account.squarespace.com/domains, open your domain's DNS → Domain Nameservers → Use Custom Nameservers, let it turn off DNSSEC, and enter the two Cloudflare nameservers. Squarespace's own DNS records stop applying, and the domain disconnects from any Squarespace site.",
+              "detail": "Once the DNSSEC record has expired, go to Domain Nameservers → Use Custom Nameservers, re-enter your password and add the two Cloudflare nameservers. The domain disconnects from any Squarespace site, Squarespace's own DNS records stop applying, and PayPal Payment Links stop working.",
               "docs": [
                 "squarespace-ns",
                 "full-setup"
@@ -3227,6 +3424,18 @@
           "id": "vercel",
           "label": "Vercel",
           "dns": [
+            {
+              "who": "you",
+              "title": "Lower your DNS TTL a day ahead",
+              "detail": "At your current DNS provider, set the TTL on your root and www records as low as it allows, like 300 seconds. The switch, and a rollback if you need one, then take effect faster.",
+              "docs": [
+                "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
+              ]
+            },
             {
               "who": "you",
               "title": "Copy your Vercel DNS records",
@@ -3282,6 +3491,18 @@
           "dns": [
             {
               "who": "you",
+              "title": "Lower your DNS TTL a day ahead",
+              "detail": "At your current DNS provider, set the TTL on your root and www records as low as it allows, like 300 seconds. The switch, and a rollback if you need one, then take effect faster.",
+              "docs": [
+                "full-setup"
+              ],
+              "hours": [
+                0.1,
+                0.25
+              ]
+            },
+            {
+              "who": "you",
               "title": "Add your domain to Cloudflare",
               "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain and enter your root domain, so it copies your DNS records. The scan can miss some, so check your root, www and email records are all there.",
               "docs": [
@@ -3296,15 +3517,12 @@
             {
               "who": "you",
               "title": "Turn off DNSSEC at your registrar",
-              "detail": "If it's on, turn it off first, because changing nameservers with DNSSEC on can take your domain offline. Cloudflare's setup guide links the steps for many registrars.",
+              "detail": "If DNSSEC is on, turn it off at your registrar (Cloudflare's setup guide links the steps for many registrars). Then wait until `dig DS yourdomain.com +short` returns nothing, which for most domains takes 24 to 48 hours. Switch nameservers before then and the domain can go offline for anyone whose network checks DNSSEC. If DNSSEC was never on, skip this step.",
               "docs": [
                 "full-setup",
                 "dnssec"
               ],
-              "hours": [
-                0.1,
-                0.25
-              ]
+              "wait": "Up to 1 to 2 days for the old DNSSEC record to expire"
             },
             {
               "who": "you",
@@ -3462,7 +3680,7 @@
       "who": "you",
       "title": "Add your secret keys",
       "cmd": "npx wrangler secret put NAME",
-      "detail": "Run this once for each secret, like an API key or database address, and type the value into the terminal so it never sits in a file. For testing on your computer, put them in a `.dev.vars` file and keep it out of git.",
+      "detail": "Run this once per secret, or upload a whole file with `npx wrangler secret bulk .env.production` and then delete the file. Put settings that aren't secret in `vars` in the Wrangler config. For testing on your computer, put values in `.dev.vars` or `.env` and keep both out of git.",
       "docs": [
         "secrets",
         "env-vars"
@@ -3482,13 +3700,14 @@
       "hours": [
         0.25,
         0.5
-      ]
+      ],
+      "detail": "Startup must finish within a second, with no timers or network calls at the top level of your code. Click through the main pages before going further."
     },
     "deploy": {
       "who": "claude",
       "title": "Put it online at a test address",
       "cmd": "npx wrangler deploy",
-      "detail": "You get a free `*.workers.dev` address. Your real domain isn't touched yet.",
+      "detail": "You get a free `*.workers.dev` address and your real domain isn't touched yet. Cron Triggers start running as soon as you deploy, so pause the old host's scheduled jobs or guard against them running twice.",
       "docs": [
         "workers-dev"
       ],
@@ -3509,13 +3728,14 @@
     "custom_domain": {
       "who": "you",
       "title": "Point your domain at the new version",
-      "detail": "In the Cloudflare dashboard, open Workers & Pages, pick your Worker, then go to Settings → Domains & Routes and add a Custom Domain. The security certificate can take a few minutes to appear.",
+      "detail": "Once Cloudflare shows your domain as Active, open DNS → Records, write down the A, AAAA or CNAME record for your address (it still points at your old host), and delete it. Straight away, open Workers & Pages → your Worker → Settings → Domains & Routes → Add → Custom Domain and enter the address. It's offline between those two clicks. Add www as a second custom domain, or use a redirect rule, because each address is separate.",
       "docs": [
-        "custom-domains"
+        "custom-domains",
+        "pages-migration"
       ],
       "hours": [
-        0.1,
-        0.25
+        0.25,
+        0.5
       ]
     },
     "finish": [
@@ -3528,8 +3748,8 @@
     ],
     "rollback": [
       "Keep the old host running until the new one has run cleanly for a few days.",
-      "Bad Worker release: roll back to the previous version in the dashboard (Workers & Pages → your Worker → Deployments) or with `npx wrangler rollback`.",
-      "Need to switch back entirely: remove the custom domain from the Worker and point the DNS record back at your old host. If you moved nameservers, your old DNS records are still in Cloudflare's DNS: edit them there."
+      "Bad Worker release: roll back to the previous version in the dashboard (Workers & Pages → your Worker → Deployments) or with `npx wrangler rollback`. It reaches the last 100 versions, doesn't undo database or storage changes, and is blocked if you deleted or changed a KV, D1, R2 or queue binding since.",
+      "Need to switch back entirely: remove the custom domain from the Worker, then re-create the DNS record you wrote down (the old host's A or CNAME value). Moving nameservers back also works, but turn off DNSSEC in Cloudflare and remove the DS record at your registrar first."
     ],
     "rollback_docs": [
       "rollbacks",
@@ -3538,22 +3758,36 @@
     "dns_on_cloudflare": {
       "who": "you",
       "title": "Your DNS is already on Cloudflare",
-      "detail": "In the Cloudflare dashboard, open your domain's DNS → Records and delete any A, AAAA or CNAME record for the address you'll use, like one pointing at Vercel. Leave the MX and TXT records alone, because they run your email.",
+      "detail": "No nameserver change needed. Deploy and test on the workers.dev address first. The next step swaps your address's DNS record for the new version. Leave the MX and TXT records alone, because they run your email.",
       "docs": [
         "custom-domains"
       ],
       "hours": [
-        0.1,
-        0.25
+        0.05,
+        0.1
       ]
     },
     "email_records": {
       "who": "you",
       "title": "Write down your email records before touching DNS",
-      "detail": "Your email runs on {email}, so copy every MX record and the SPF, DKIM and DMARC TXT records before you switch nameservers. Afterwards, check they all show up in Cloudflare under DNS → Records, or email stops arriving.",
+      "detail": "Your email runs on {email}. Before you switch nameservers, copy every email record: MX, SPF (a TXT starting `v=spf1`), DMARC (a TXT on `_dmarc`) and DKIM (a TXT like `google._domainkey`, or for Microsoft 365 two CNAMEs, `selector1._domainkey` and `selector2._domainkey`). Copy `autodiscover` too. Check each one appears in Cloudflare, keep email records set to DNS only (grey cloud), and don't turn on Cloudflare Email Routing, because it replaces your MX records.",
       "docs": [
         "full-setup",
-        "quick-scan"
+        "quick-scan",
+        "email-routing-dns"
+      ],
+      "hours": [
+        0.25,
+        0.5
+      ]
+    },
+    "config": {
+      "who": "claude",
+      "title": "Set up the Worker config",
+      "detail": "Set a `name`, today's `compatibility_date`, logs with `\"observability\": { \"enabled\": true }`, and add `.wrangler/`, `.dev.vars*` and `.env*` to `.gitignore`. Server-rendered apps usually need the $5/month Workers Paid plan.",
+      "docs": [
+        "wrangler-config",
+        "observability"
       ],
       "hours": [
         0.1,
@@ -3583,7 +3817,7 @@
         "effort": "medium",
         "part": "Native modules: {hits}",
         "target": "Pure-JS / WASM alternatives, or a Cloudflare service",
-        "notes": "Workers can't load compiled Node.js add-ons. Swap each one: `sharp` → Cloudflare Images, `bcrypt` → `bcryptjs`, `better-sqlite3` → D1.",
+        "notes": "Workers can't load compiled Node.js add-ons. Swap each one: `sharp` → Cloudflare Images, `bcrypt` → `bcryptjs`, `better-sqlite3` → D1. Prisma works with its driver adapters (D1, Hyperdrive, Neon, Turso).",
         "docs": [
           "nodejs",
           "images",
@@ -3635,8 +3869,8 @@
         "label": "warn",
         "effort": "large",
         "part": "Headless browser: {hits}",
-        "target": "Browser Rendering (verify it fits), or keep elsewhere",
-        "notes": "A bundled headless browser can't run inside a Worker. Cloudflare's Browser Rendering may cover the use case: check before moving.",
+        "target": "Browser Run (check it fits), or keep elsewhere",
+        "notes": "A bundled Chrome can't run inside a Worker. Cloudflare Browser Run (formerly Browser Rendering) runs Puppeteer or Playwright, with 10 browser-minutes a day on Free and up to 200 browsers at once on Paid.",
         "docs": [
           "browser-rendering",
           "limits"
@@ -3651,13 +3885,90 @@
         "effort": "large",
         "what": "Screenshots, PDFs or scraping stop working.",
         "why": "Workers can't launch a browser process.",
-        "fix": "Use Cloudflare Browser Rendering if it fits, or keep this part on a service that can run a browser.",
+        "fix": "Use Cloudflare Browser Run if it fits, or keep this part on a service that can run a browser.",
         "docs": [
           "browser-rendering"
         ],
         "hours": [
           8,
           24
+        ]
+      }
+    },
+    {
+      "id": "websockets",
+      "$comment": "Repo scan only.",
+      "any_deps": [
+        "ws",
+        "socket.io",
+        "@socket.io/redis-adapter",
+        "pusher",
+        "ably"
+      ],
+      "row": {
+        "label": "warn",
+        "effort": "medium",
+        "part": "Realtime connections: {hits}",
+        "target": "WebSockets with Durable Objects",
+        "notes": "A Worker can accept WebSockets, but connections that need to share state, like chat rooms or live updates, usually need Durable Objects to coordinate them. Hosted services like Pusher or Ably keep working.",
+        "docs": [
+          "websockets",
+          "durable-objects"
+        ],
+        "hours": [
+          2,
+          6
+        ]
+      },
+      "blocker": {
+        "title": "Realtime server needs reworking: {hits}",
+        "effort": "medium",
+        "what": "Live connections drop or don't see each other.",
+        "why": "Each Worker request runs on its own, with no shared server process holding connections.",
+        "fix": "Move the socket server to Durable Objects, or keep using a hosted realtime service.",
+        "docs": [
+          "websockets",
+          "durable-objects"
+        ],
+        "hours": [
+          2,
+          6
+        ]
+      }
+    },
+    {
+      "id": "db-queue",
+      "$comment": "Repo scan only.",
+      "any_deps": [
+        "pg-boss",
+        "graphile-worker"
+      ],
+      "row": {
+        "label": "warn",
+        "effort": "medium",
+        "part": "Database job queue: {hits}",
+        "target": "Queues",
+        "notes": "These queues need a server polling the database. On Workers, send jobs to a Queue and process them in a consumer Worker.",
+        "docs": [
+          "queues"
+        ],
+        "hours": [
+          2,
+          6
+        ]
+      },
+      "blocker": {
+        "title": "Database job queue stops processing: {hits}",
+        "effort": "medium",
+        "what": "Jobs pile up and never run.",
+        "why": "There's no long-running process to poll the database.",
+        "fix": "Send jobs to Cloudflare Queues and process them in a consumer Worker.",
+        "docs": [
+          "queues"
+        ],
+        "hours": [
+          2,
+          6
         ]
       }
     }
@@ -3732,7 +4043,8 @@
         "name": "Heroku",
         "maps_to": "heroku",
         "headers": {
-          "via": "vegur"
+          "via": "vegur|heroku-router",
+          "server": "^heroku$"
         }
       },
       {
@@ -3772,8 +4084,7 @@
         "maps_to": "site-builder",
         "builder": true,
         "headers": {
-          "x-wix-request-id": "",
-          "server": "pepyaka"
+          "x-wix-request-id": ""
         },
         "html": [
           "static\\.wixstatic\\.com"
@@ -3797,7 +4108,8 @@
         "headers": {
           "x-amz-cf-id": "",
           "via": "cloudfront"
-        }
+        },
+        "note": "CloudFront is Amazon's CDN, so it sits in front. The app behind it may run on AWS (Amplify, Lambda, EC2) or somewhere else."
       }
     ],
     "cloudflare_proxy": {
@@ -3856,7 +4168,10 @@
           "/_nuxt/",
           "__NUXT__",
           "<meta[^>]+generator[^>]+nuxt"
-        ]
+        ],
+        "headers": {
+          "x-powered-by": "nuxt"
+        }
       },
       {
         "name": "SvelteKit",
@@ -3945,7 +4260,7 @@
         },
         "html": [
           "<meta[^>]+generator[^>]+wordpress",
-          "/wp-content/"
+          "/wp-content/(themes|plugins)/"
         ],
         "note": "WordPress is PHP, which doesn't run on Workers. You can put Cloudflare in front of it, but moving it means a different setup."
       }
@@ -4065,7 +4380,15 @@
         "ns": "vercel-dns\\.com$"
       },
       {
-        "name": "NS1",
+        "name": "Netlify DNS",
+        "ns": "netlifydns\\.com$"
+      },
+      {
+        "name": "Squarespace",
+        "ns": "(squarespacedns|systemdns)\\.com$"
+      },
+      {
+        "name": "NS1 (also used by Netlify DNS and Squarespace)",
         "ns": "nsone\\.net$"
       },
       {
@@ -4112,7 +4435,7 @@
       },
       {
         "name": "Microsoft 365",
-        "mx": "outlook\\.com$"
+        "mx": "(outlook\\.com|mx\\.microsoft)$"
       },
       {
         "name": "Zoho Mail",
@@ -4183,7 +4506,7 @@
     ]
   },
   "estimate": {
-    "$comment": "Rough time and difficulty for the report. Rules only. Each part's row has an hours range [min, max] for someone following the steps with an AI coding tool. Time is the sum, mapped to a bucket by its midpoint.",
+    "$comment": "Rough time and difficulty for the report. Rules only. Each part's row has an hours range [min, max] for someone following the steps with an AI coding tool. Time is the sum of the rows, the DNS move and the general plan steps, mapped to a bucket of hands-on work by its midpoint. Difficulty comes from that midpoint: Easy below 6 hours, Hard above 24 hours or when any change is large. A server framework on a container host counts its rewrite once. An unanswered question adds a typical answer's hours, not the worst.",
     "hours_per_day": 8,
     "dns_move": [
       0.5,
@@ -4199,7 +4522,7 @@
         "label": "Under an hour"
       },
       {
-        "max": 4,
+        "max": 5,
         "label": "An afternoon"
       },
       {
@@ -4221,21 +4544,45 @@
       "large": "Hard",
       "unknown": "Medium"
     },
-    "bump_at_needs_changes": 3,
     "widen_for": {
       "host": "where your code runs",
       "framework": "what your site is built with",
       "database": "your database"
     },
     "method": [
-      "Every rule in fitcheck has a rough hour range, for someone following the steps with an AI coding tool. Time adds them up.",
-      "Difficulty is the hardest single change, one step harder when three or more parts need changes.",
-      "Questions you haven't answered could add time, so the estimate stretches until you answer them."
+      "Every rule in fitcheck has a rough hour range, for someone following the steps with an AI coding tool. Time adds them up as hands-on work, not calendar days.",
+      "Difficulty follows the total: Easy under about 6 hours, Hard over 24 hours or when any single change is big.",
+      "Questions you haven't answered could add time, so the estimate stretches by a typical answer until you answer them."
+    ],
+    "difficulty_hours": {
+      "easy_below": 6,
+      "hard_above": 24
+    },
+    "dns_move_with_email": [
+      1,
+      2
+    ],
+    "server_frameworks": [
+      "express",
+      "python",
+      "php",
+      "rails",
+      "other-lang",
+      "wordpress"
+    ],
+    "container_hosts": [
+      "render",
+      "railway",
+      "fly",
+      "heroku",
+      "digitalocean",
+      "container",
+      "vps"
     ]
   },
   "cost": {
-    "$comment": "One line, no prices. Checked against developers.cloudflare.com/workers/platform/pricing/ on 2026-12-17: 'Requests to static assets are free and unlimited.' and the paid plan has 'no additional charges for data transfer (egress) or throughput (bandwidth)'. Containers do charge for egress, so this only speaks about Workers.",
-    "text": "We can't see your traffic or your bill, so there are no prices here. One thing that often lowers the bill is that Workers doesn't charge for requests to static files, like pages and images, or for bandwidth.",
+    "$comment": "Checked against developers.cloudflare.com/workers/platform/pricing/ and /workers/platform/limits/ on 2026-12-17: static asset requests are free and unlimited; no bandwidth charges; Paid plan $5/month minimum; Free plan 10 ms CPU per request; pricing footnote 4: with Workers Caching on, requests served from the cache, static assets included, are billed per request.",
+    "text": "We can't see your traffic, so there are no prices here. Static files and bandwidth are free on Workers. Server-rendered apps and sign-in usually need the $5/month Workers Paid plan, because the free plan allows 10 ms of CPU per request. If you turn on Workers caching (Next.js ISR does), cached requests count as billed requests.",
     "docs": "pricing"
   }
 }

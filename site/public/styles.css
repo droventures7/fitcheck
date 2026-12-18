@@ -135,6 +135,11 @@ svg.fill { fill: currentColor; }
 .est-line .linkbtn { padding: 0; }
 .est-how { margin: 8px 0 0; padding: 10px 14px; border-left: 2px solid var(--line-2); font-size: 13px; }
 .est-how p { margin: 0 0 4px; }
+.after { margin: 14px 0 0; font-size: 13px; max-width: 640px; }
+.after-h { margin: 0 0 4px; color: var(--text); font-weight: 500; }
+.after ul { margin: 0; padding-left: 18px; color: var(--body); }
+.after li { margin: 2px 0; }
+.answer-word.muted, .tile-v.muted { color: var(--muted); }
 .cost { margin: 10px 0 0; font-size: 13px; color: var(--body); max-width: 640px; }
 .answer-sentence { font-size: 18px; line-height: 1.5; color: var(--text); margin: 0; max-width: 640px; }
 .source { font-size: 13px; color: var(--muted); margin: 10px 0 0; }

@@ -66,3 +66,12 @@ Notes on anything confusing or slow while building fitcheck and deploying runfit
 - **"Exhaustive" means common cases plus "Something else".** Every list now ends in "Something else" (or "Somewhere else"), which gives an honest "needs a closer look" instead of a guess. New options only say what Cloudflare's docs back up: Python Workers list Django, Flask and FastAPI; Turso, Upstash, Neon and PlanetScale have Cloudflare guides; Hyperdrive covers Postgres and MySQL only, so SQL Server says so.
 - **Repo scan order matters.** The first matching option wins, so specific services (Neon, PlanetScale) sit above plain Postgres and MySQL. `drizzle-orm` and `@prisma/client` no longer count as Postgres, because they work with many databases.
 - **Short names.** Options with examples in brackets have a `short` name for the answer sentence ("your own server" rather than "Your own server or VPS (Hetzner, Linode, OVH)").
+
+## 2026-12-17 (night): audit fixes
+
+- **The audit report lives in `reports/`** with notes in `research_notes/` (not committed). Every rule change below cites a Cloudflare docs page that was checked to load.
+- **DNSSEC waits are now an observable check**, `dig DS yourdomain.com +short` returning nothing, instead of a duration. Cloudflare says to wait for the parent DS TTL, commonly 24 to 48 hours.
+- **The custom domain step deletes and re-adds in one go.** Cloudflare refuses a Custom Domain while the old A or CNAME record exists, so the earlier "clear the hostname" step was moved into it, and the rollback now re-creates the written-down record.
+- **Sources disagree on vinext.** Cloudflare's docs still say beta, but its blog announced vinext 1.0 on 2026-09-28. The rule says "vinext 1.0 (Cloudflare's docs still label it beta)".
+- **Time buckets kept their names** (the owner chose them), with "of hands-on work" under the tile so "About a week" isn't read as calendar time. Difficulty now follows total hours instead of a three-changes bump.
+- **Registrar lookups go to the registry directly** via IANA's RDAP list. rdap.org allows 10 requests per 10 seconds per IP and Workers share IPs, so its 429s had been reported as "registry doesn't publish".

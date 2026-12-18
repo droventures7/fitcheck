@@ -113,15 +113,18 @@ export function evaluate(rules, sel, opts = {}) {
   const fw = chosen.framework;
   const steps = [];
   const push = (s) => steps.push(withDocs(rules, s));
-  p.start.forEach(push);
+  // General plan steps count toward the time estimate; row and problem steps are already in the rows' hours.
+  const pushPlan = (s) => steps.push({ ...withDocs(rules, s), fromPlan: true });
+  (fw && fw.plan_start ? fw.plan_start : p.start).forEach(pushPlan);
+  if (!(fw && fw.plan_start) && p.config) pushPlan(p.config);
   if (fw) (fw.steps || []).forEach(push);
   optionSteps.forEach((s) => steps.push(s));
   // One step per known problem, so the plan reads on its own.
   for (const b of blockers) steps.push({ who: "claude", title: b.title, detail: b.fix, effort: b.effort, hours: b.hours, docs: b.docs });
-  push(p.secrets);
-  push(fw && fw.dev_cmd ? { ...p.test_local, cmd: fw.dev_cmd } : p.test_local);
-  push(fw && fw.deploy_cmd ? { ...p.deploy, cmd: fw.deploy_cmd } : p.deploy);
-  push(p.test_remote);
+  pushPlan(fw && fw.plan_secrets ? fw.plan_secrets : p.secrets);
+  pushPlan(fw && fw.dev_cmd ? { ...p.test_local, cmd: fw.dev_cmd } : p.test_local);
+  pushPlan(fw && fw.deploy_cmd ? { ...p.deploy, cmd: fw.deploy_cmd } : p.deploy);
+  pushPlan(p.test_remote);
   afterSteps.forEach((s) => steps.push(s));
 
   const reg = sel.registrar ? findOption(rules, "registrar", sel.registrar) : null;
@@ -219,48 +222,69 @@ function alreadyOnCloudflare(rules, sel, chosen, allRows, allBlockers, notes, ct
 export function estimate(rules, report, unanswered = []) {
   const e = rules.estimate;
   const level = ["Easy", "Medium", "Hard"];
+  const sel = report.selection;
   let min = 0, max = 0;
-  const warn = [];
+  let large = false;
+  // A server framework on a container host is one rewrite, not two: count the pair once.
+  const pair = e.server_frameworks.includes(sel.framework) && e.container_hosts.includes(sel.host);
   for (const r of report.rows) {
     if (report.alreadyOnCloudflare && r.label !== "warn") continue; // already connected
+    if (pair && (r.dimension === "host" || r.dimension === "framework")) continue;
     const h = r.hours || [0, 0];
     min += h[0];
     max += h[1];
-    if (r.label === "warn") warn.push(r);
+    if (r.label === "warn" && r.effort === "large") large = true;
+  }
+  if (pair) {
+    const hrow = report.rows.find((r) => r.dimension === "host") || { hours: [0, 0] };
+    const frow = report.rows.find((r) => r.dimension === "framework") || { hours: [0, 0] };
+    min += Math.max(hrow.hours[0], frow.hours[0]) + 1;
+    max += Math.max(hrow.hours[1], frow.hours[1]);
+    if (frow.effort === "large") large = true;
+  }
+  for (const b of report.blockers) if (b.effort === "large") large = true;
+  // The general plan steps (log in, test, deploy), not the domain ones, which the DNS range covers.
+  for (const s of report.steps || []) {
+    if (s.fromPlan && s.hours && s.phase !== "domain") { min += s.hours[0]; max += s.hours[1]; }
   }
   const ctx = report.context || {};
-  const reg = report.selection.registrar;
+  const reg = sel.registrar;
   let dnsWait = false;
   if (!report.alreadyOnCloudflare && reg && reg !== "none") {
-    const d = ctx.dnsCloudflare || reg === "cloudflare" ? e.dns_on_cloudflare : e.dns_move;
+    const onCf = ctx.dnsCloudflare || reg === "cloudflare";
+    const d = onCf ? e.dns_on_cloudflare : ctx.email ? e.dns_move_with_email : e.dns_move;
     min += d[0];
     max += d[1];
-    dnsWait = !(ctx.dnsCloudflare || reg === "cloudflare");
+    dnsWait = !onCf;
   }
-  // Unanswered questions: add the longest thing each could turn out to be.
+  // Unanswered questions: add what a typical answer would take (the middle option's upper end).
   const stretch = [];
   let wideMax = max;
   for (const dim of unanswered) {
     if (!e.widen_for[dim]) continue;
     const opts = (rules.dimensions.find((d) => d.id === dim) || { options: [] }).options;
-    const extra = Math.max(0, ...opts.map((o) => (o.row && o.row.hours ? o.row.hours[1] : 0)));
+    const ups = opts.map((o) => (o.row && o.row.hours ? o.row.hours[1] : 0)).filter((x) => x > 0).sort((a, b) => a - b);
+    const extra = ups.length ? ups[Math.floor(ups.length / 2)] : 0;
     if (extra > 0) { wideMax += extra; stretch.push(e.widen_for[dim]); }
   }
   const bucket = (h) => e.buckets.findIndex((b) => b.max === null || h <= b.max);
-  const lo = bucket((min + max) / 2);
+  const mid = (min + max) / 2;
+  const lo = bucket(mid);
   const hi = bucket((min + wideMax) / 2);
   const time = hi > lo ? `${e.buckets[lo].label} to ${e.buckets[hi].label.charAt(0).toLowerCase()}${e.buckets[hi].label.slice(1)}` : e.buckets[lo].label;
 
-  let d = 0;
-  for (const r of warn) d = Math.max(d, level.indexOf(e.difficulty[r.effort] || "Medium"));
-  for (const b of report.blockers) d = Math.max(d, level.indexOf(e.difficulty[b.effort] || "Medium"));
-  if (warn.length >= e.bump_at_needs_changes) d = Math.min(2, d + 1);
+  const dh = e.difficulty_hours;
+  const d = large || mid > dh.hard_above ? 2 : mid >= dh.easy_below ? 1 : 0;
+  // Server-rendered apps tend to need a few more hours in the first week (CPU limits, caching, logs).
+  const fwRow = report.rows.find((r) => r.dimension === "framework");
+  const settle = !report.alreadyOnCloudflare && !!fwRow && fwRow.label === "warn" && sel.framework !== "platform";
   return {
     hours: [min, max],
     wideMax,
     time,
     difficulty: level[d],
     dnsWait,
+    settle,
     stretch,
     stretchNote: stretch.length ? `Could take longer depending on ${listWords(stretch)}.` : "",
   };
@@ -357,7 +381,7 @@ export function toMarkdown(rules, report, meta = {}) {
     ""
   );
   if (meta.answer) out.push(`## ${meta.answer.word}`, "", meta.answer.sentence, "");
-  if (meta.estimate) out.push(`**Time:** ${meta.estimate.time}${meta.estimate.dnsWait ? ", plus waiting for DNS to switch over" : ""}. **Difficulty:** ${meta.estimate.difficulty}.${meta.estimate.stretchNote ? " " + meta.estimate.stretchNote : ""}`, "");
+  if (meta.estimate) out.push(`**Time:** ${meta.estimate.time} of hands-on work${meta.estimate.dnsWait ? ", plus waiting for DNS to switch over" : ""}. **Difficulty:** ${meta.estimate.difficulty}.${meta.estimate.stretchNote ? " " + meta.estimate.stretchNote : ""}`, "");
   out.push(`## Verdict: ${report.verdict.name}`, "", [report.summary, report.verdict.id === "unknown" ? report.verdict.when : ""].filter(Boolean).join(" "), "");
   out.push(`**Effort:** ${report.effort}${report.effortText ? ` (${report.effortText})` : ""}`, "");
   out.push(`| ${L.ok.emoji} ${L.ok.name} | ${L.warn.emoji} ${L.warn.name} | ${L.keep.emoji} ${L.keep.name} |`, "|---|---|---|", `| ${report.counts.ok} | ${report.counts.warn} | ${report.counts.keep} |`, "");

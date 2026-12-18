@@ -107,6 +107,10 @@ A **draft** Wrangler config for this app, named so it never overwrites a real co
 
 If an existing Wrangler config is present, say so in the report and draft only the differences as comments.
 
+For a Next.js app on the vinext route, don't draft a Wrangler config: vinext keeps Worker settings in `cloudflare.config.ts` and deploys with the `cf` CLI. Write `wrangler.fitcheck.jsonc` as a short comment-only file that says so and lists the bindings, secrets and crons the app needs, so the user can add them to `cloudflare.config.ts`. Use the `plan_start` and `plan_secrets` steps from the Next.js rule in place of the general Wrangler ones.
+
+For static sites, set `assets.directory` to the build output folder (for example `./dist`, `./public`, `./_site` or `./build`), never the repo root, so config files and secrets aren't uploaded.
+
 ## Step 6: Offer the next step
 
 End your reply with:

@@ -252,6 +252,7 @@ export async function checkSite(rules, host) {
     const ev = matchSig(sig, headers, html);
     if (ev.length) {
       hosting = { status: "found", value: sig.name, maps_to: sig.maps_to, evidence: [...ev, ...redirectEv] };
+      if (sig.note) hosting.note = sig.note;
       if (sig.builder) {
         builder = { name: sig.name, evidence: ev.slice(0, 2) };
         hosting.note = `${sig.name} is a site builder, so the site lives on their platform rather than in your own code. You can keep it there and still move your DNS to Cloudflare. Moving the site itself means rebuilding it.`;
@@ -357,17 +358,41 @@ export async function checkDns(rules, host) {
   return { zone, dns, email };
 }
 
+// IANA's list of which RDAP server answers for each top-level domain. Asking the registry directly
+// avoids rdap.org's shared limit of 10 requests per 10 seconds. Kept for a day per Worker instance.
+let rdapBootstrap = null;
+let rdapBootstrapAt = 0;
+async function rdapBase(zone) {
+  const tld = zone.split(".").pop().toLowerCase();
+  if (!rdapBootstrap || Date.now() - rdapBootstrapAt > 86400000) {
+    try {
+      const res = await fetch("https://data.iana.org/rdap/dns.json", { signal: AbortSignal.timeout(4000) });
+      if (res.ok) { rdapBootstrap = await res.json(); rdapBootstrapAt = Date.now(); }
+    } catch { /* fall back to rdap.org below */ }
+  }
+  for (const [tlds, urls] of (rdapBootstrap && rdapBootstrap.services) || []) {
+    if (tlds.includes(tld)) {
+      const url = urls.find((u) => u.startsWith("https://")) || urls[0];
+      return url.endsWith("/") ? url : url + "/";
+    }
+  }
+  return "https://rdap.org/";
+}
+
 export async function checkRegistrar(rules, host) {
   const { zone } = await findZone(host);
+  const busy = { zone, registrar: { status: "unknown", evidence: [], note: "The public registration lookup is busy right now, so the plan leaves out the domain steps. Try again in a minute." } };
   let res;
   try {
-    res = await fetch(`https://rdap.org/domain/${encodeURIComponent(zone)}`, {
+    const base = await rdapBase(zone);
+    res = await fetch(`${base}domain/${encodeURIComponent(zone)}`, {
       headers: { accept: "application/rdap+json, application/json", "user-agent": UA },
       signal: AbortSignal.timeout(6000),
     });
   } catch {
-    return { zone, registrar: { status: "unknown", evidence: [], note: "The public registration record didn't answer in time, so the plan leaves out the domain steps." } };
+    return busy;
   }
+  if (res.status === 429 || res.status >= 500) return { ...busy, registrar: { ...busy.registrar, evidence: [`RDAP answered ${res.status}`] } };
   if (!res.ok) {
     return { zone, registrar: { status: "unknown", evidence: [`RDAP answered ${res.status}`], note: "This domain's registry doesn't publish who it's registered with, so the plan leaves out the domain steps." } };
   }
