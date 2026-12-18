@@ -97,6 +97,22 @@ svg.fill { fill: currentColor; }
 .run { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--text); color: var(--win); cursor: pointer; }
 .run svg { width: 18px; height: 18px; stroke-width: 2.2; }
 .run[disabled] { opacity: .5; cursor: progress; }
+/* website / repo toggle: native radios, so arrow keys work */
+.mode { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 14px; background: var(--win-2); border: 1px solid var(--line-2); border-radius: 999px; }
+.mode-opt { position: relative; cursor: pointer; }
+.mode-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.mode-opt span { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 16px; border-radius: 999px; font: 500 14px var(--sans); color: var(--muted); transition: background .15s, color .15s; }
+.mode-opt small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.mode-opt input:checked + span { background: var(--win); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+.mode-opt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mode-opt span { transition: none; } }
+/* repo line under "Not sure about" */
+.repo-add { margin: 14px 0 0; font-size: 13px; }
+.repo-add form { display: flex; gap: 8px; margin-top: 8px; max-width: 480px; }
+.repo-add input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--win-2); color: var(--text); font: 14px var(--sans); }
+.repo-add input:focus { outline: none; border-color: var(--accent); }
+.repo-add .msg { margin: 6px 0 0; color: var(--muted); }
+.repo-add .msg.err { color: var(--bad); }
 .fine { margin: 14px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .status { margin: 12px 0 0; font-size: 14px; color: var(--body); text-align: center; }
 .status:empty { display: none; }

@@ -445,9 +445,39 @@ function renderQuestions() {
   const box = $("#r-q");
   box.innerHTML = "";
   if (!asked.length) return;
+  const offerRepo = state.host && !state.repo && !builder;
   box.innerHTML = `<h2 class="r-h">Not sure about</h2><p class="muted small">These change the answer. Pick one if you know it.</p><div class="qs"></div>${
     more.length ? `<button type="button" class="linkbtn more-btn" aria-expanded="false" aria-controls="qs-more">More questions</button><div class="qs" id="qs-more" hidden></div>` : ""
+  }${
+    offerRepo ? `<div class="repo-add"><label for="repo-inline">Have the code on GitHub? Add the repo to fill these in.</label>
+      <form id="repo-inline-form" autocomplete="off" novalidate><input id="repo-inline" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="github.com/owner/repo"><button type="submit" class="btn">Add repo</button></form>
+      <p class="msg" id="repo-inline-msg" role="status" aria-live="polite"></p></div>` : ""
   }`;
+  if (offerRepo) {
+    const f = $("#repo-inline-form");
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = $("#repo-inline-msg");
+      const b = f.querySelector("button");
+      b.disabled = true;
+      msg.className = "msg";
+      msg.textContent = "Reading the repo…";
+      try {
+        const m = await scanRepo($("#repo-inline").value);
+        // The questions were rebuilt; say what happened where the line was.
+        const top = $("#r-q");
+        const note = document.createElement("p");
+        note.className = "muted small";
+        note.setAttribute("role", "status");
+        note.textContent = m.text;
+        top.prepend(note);
+      } catch (err) {
+        msg.className = "msg err";
+        msg.textContent = err.message;
+        b.disabled = false;
+      }
+    });
+  }
   const add = (container, { dim, q }) => {
     const labelId = `q-${dim}`;
     const row = document.createElement("div");
@@ -665,18 +695,74 @@ async function runCheck(input) {
   state.failed = {};
   for (const [part, x] of [["site", site], ["dns", dns], ["registrar", registrar]]) if (x.error) state.failed[part] = x.error.message;
   state.answers = {};
+  state.repo = null; // a new domain starts a new report; the repo can be added again below
   renderReport({ fresh: true });
   showReport();
 }
 
+const MODES = {
+  site: { placeholder: "yourapp.com", label: "Your app's domain", inputmode: "url", fine: "We only look at what any browser can see. Your domain isn't kept." },
+  repo: { placeholder: "github.com/owner/repo", label: "Your GitHub repo", inputmode: "url", fine: "Reads your package.json and config files for a closer look. Public repos only." },
+};
+let mode = "site";
+
 function setupDomainCheck() {
-  $("#check-form").addEventListener("submit", (e) => {
+  document.querySelectorAll('input[name="mode"]').forEach((r) =>
+    r.addEventListener("change", () => {
+      mode = r.value;
+      const m = MODES[mode];
+      const input = $("#domain");
+      input.placeholder = m.placeholder;
+      $("#domain-label").textContent = m.label;
+      $("#fine").textContent = m.fine;
+      $("#status").textContent = "";
+    })
+  );
+  $("#check-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    runCheck($("#domain").value);
+    if (mode === "site") return runCheck($("#domain").value);
+    const status = $("#status");
+    const btn = $("#run-btn");
+    const id = ++runSeq;
+    status.className = "status";
+    status.textContent = "Reading the repo…";
+    btn.disabled = true;
+    try {
+      const m = await scanRepo($("#domain").value, { fresh: true });
+      if (id !== runSeq) return;
+      status.textContent = m.kind === "err" ? m.text : "";
+      status.className = "status " + (m.kind === "err" ? "err" : "");
+      showReport();
+    } catch (err) {
+      if (id !== runSeq) return;
+      status.className = "status err";
+      status.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 
-// ---------- the repo scan ----------
+// One repo scan for every place that asks for one. Returns a message to show, or throws one.
+async function scanRepo(repo, { fresh = false } = {}) {
+  repo = repo.trim();
+  if (!repo) throw new Error("Paste a GitHub repo address, like github.com/owner/repo.");
+  let res, data;
+  try {
+    res = await fetch(`/api/scan?repo=${encodeURIComponent(repo)}`);
+    data = await res.json().catch(() => null);
+  } catch {
+    throw new Error("Couldn't reach fitcheck. Check your connection and try again.");
+  }
+  if (!res.ok || !data || data.error) throw new Error((data && data.error && data.error.message) || "Couldn't read that repo. Try again in a minute.");
+  if (fresh) Object.assign(state, { host: null, site: null, dns: null, registrar: null, failed: {}, answers: {} });
+  state.repo = data;
+  renderReport({ fresh: true });
+  const name = `${data.repo.owner}/${data.repo.repo}`;
+  return data.unknown
+    ? { text: `Read ${name}, but couldn't tell what it's built with. The report asks you.`, kind: "err" }
+    : { text: `Read ${name}. The report now includes what we found in it.`, kind: "ok" };
+}
 
 function setupScan() {
   const form = $("#scan");
@@ -686,21 +772,14 @@ function setupScan() {
   const say = (text, kind = "") => { status.className = "scan-status " + kind; status.textContent = text; };
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const repo = input.value.trim();
-    if (!repo) return say("Paste a GitHub repo address, like github.com/owner/repo.", "err");
     btn.disabled = true;
     say("Reading the repo…");
     try {
-      const res = await fetch(`/api/scan?repo=${encodeURIComponent(repo)}`);
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data || data.error) return say((data && data.error && data.error.message) || "Couldn't read that repo. Try again in a minute.", "err");
-      state.repo = data;
-      const name = `${data.repo.owner}/${data.repo.repo}`;
-      say(data.unknown ? `Read ${name}, but couldn't tell what it's built with. The answer above asks you.` : `Read ${name}. The answer above now includes it.`, data.unknown ? "err" : "ok");
-      renderReport({ fresh: true });
+      const m = await scanRepo(input.value);
+      say(m.text, m.kind);
       showReport();
-    } catch {
-      say("Couldn't reach fitcheck. Check your connection and try again.", "err");
+    } catch (err) {
+      say(err.message, "err");
     } finally {
       btn.disabled = false;
     }
