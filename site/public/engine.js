@@ -115,13 +115,8 @@ export function evaluate(rules, sel, opts = {}) {
   p.start.forEach(push);
   if (fw) (fw.steps || []).forEach(push);
   optionSteps.forEach((s) => steps.push(s));
-  if (blockers.length) {
-    steps.push({
-      ...p.blockers_step,
-      detail: `${p.blockers_step.detail} ${blockers.map((b, i) => `(${i + 1}) ${b.title}`).join("; ")}.`,
-      docs: [],
-    });
-  }
+  // One step per known problem, so the plan reads on its own.
+  for (const b of blockers) steps.push({ who: "claude", title: b.title, detail: b.fix, effort: b.effort, docs: b.docs });
   push(p.secrets);
   push(fw && fw.dev_cmd ? { ...p.test_local, cmd: fw.dev_cmd } : p.test_local);
   push(fw && fw.deploy_cmd ? { ...p.deploy, cmd: fw.deploy_cmd } : p.deploy);
@@ -186,6 +181,11 @@ function alreadyOnCloudflare(rules, sel, chosen, allRows, allBlockers, notes, ct
   const biggest = rows.filter((r) => r.label === "warn").map((r) => r.effort).concat(blockers.map((b) => b.effort))
     .sort((a, b) => EFFORT_RANK[b] - EFFORT_RANK[a])[0];
   const effort = biggest || "none";
+  // The plan covers only parts that need changes. Everything else stays where it is.
+  const steps = rows.filter((r) => r.label === "warn").map((r, i) => {
+    const b = blockers.find((x) => x.dimension === r.dimension);
+    return { n: i + 1, who: "you", title: `Change ${r.choice}`, detail: b ? b.fix : r.notes, docs: b ? b.docs : r.docs };
+  });
   const n = rows.length;
   const summary = n
     ? `${n} ${n === 1 ? "part is" : "parts are"} still elsewhere${counts.warn ? `, and ${counts.warn} ${counts.warn === 1 ? "needs" : "need"} changes` : ""}.`
@@ -205,7 +205,7 @@ function alreadyOnCloudflare(rules, sel, chosen, allRows, allBlockers, notes, ct
     rows,
     blockers,
     notes,
-    steps: [],
+    steps,
     rollback: [],
     rollbackDocs: [],
     pricing: rules.docs.pricing,
@@ -287,6 +287,7 @@ export function toMarkdown(rules, report, meta = {}) {
     "> Cloudflare changes often. Check the linked docs before acting on anything here. For a code-level check, run the /fitcheck skill in your repo.",
     ""
   );
+  if (meta.answer) out.push(`## ${meta.answer.word}`, "", meta.answer.sentence, "");
   out.push(`## Verdict: ${report.verdict.name}`, "", [report.summary, report.verdict.id === "unknown" ? report.verdict.when : ""].filter(Boolean).join(" "), "");
   out.push(`**Effort:** ${report.effort}${report.effortText ? ` (${report.effortText})` : ""}`, "");
   out.push(`| ${L.ok.emoji} ${L.ok.name} | ${L.warn.emoji} ${L.warn.name} | ${L.keep.emoji} ${L.keep.name} |`, "|---|---|---|", `| ${report.counts.ok} | ${report.counts.warn} | ${report.counts.keep} |`, "");
@@ -324,17 +325,19 @@ export function toMarkdown(rules, report, meta = {}) {
     out.push("");
   }
 
-  if (!report.alreadyOnCloudflare) {
-  out.push("## Go-live plan", "", 'Do these in order. "You" means you, in a browser or terminal. "Claude" means Claude Code can do it with the /fitcheck skill, if you say yes to that step.', "");
+  if (report.steps.length) {
+  out.push("## Your plan", "", "Do these in order.", "");
   for (const s of report.steps) {
-    out.push(`- [ ] **${s.n}. ${s.title}** (${s.who === "you" ? "You" : "Claude"})`);
+    out.push(`- [ ] **${s.n}. ${s.title}**`);
     if (s.cmd) out.push(`  \`${s.cmd}\``);
     if (s.detail) out.push(`  ${s.detail}`);
     if (s.docs && s.docs.length) out.push(`  ${s.docs.map(link).join(", ")}`);
   }
   out.push("");
 
-  out.push("## Rollback plan", "");
+  }
+  if (report.rollback.length) {
+  out.push("## If something goes wrong", "");
   for (const r of report.rollback) out.push(`- ${r}`);
   out.push(`- Docs: ${report.rollbackDocs.map(link).join(", ")}`, "");
   }

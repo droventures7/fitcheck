@@ -5,7 +5,7 @@
   "labels": {
     "ok": {
       "emoji": "✅",
-      "name": "Moves cleanly",
+      "name": "Moves as is",
       "meaning": "Supported today, config and env vars only."
     },
     "warn": {
@@ -15,7 +15,7 @@
     },
     "keep": {
       "emoji": "🟦",
-      "name": "Keep where it is",
+      "name": "Stays where it is",
       "meaning": "Fine where it lives. Connect to it from Cloudflare instead of moving data."
     }
   },
@@ -1538,7 +1538,7 @@
             {
               "who": "you",
               "title": "Clear the hostname in DNS",
-              "detail": "Domains bought through Cloudflare Registrar already use Cloudflare DNS. Cloudflare dashboard → your domain → DNS → Records: delete any A, AAAA or CNAME record for the hostname you'll use (for example a CNAME to Vercel or Netlify). A custom domain can't be added while a CNAME exists. Leave MX and TXT records alone.",
+              "detail": "Domains bought through Cloudflare Registrar already use Cloudflare DNS. In the Cloudflare dashboard, open your domain and go to DNS → Records. Delete any A, AAAA or CNAME record for the hostname you'll use (for example a CNAME to Vercel or Netlify). A custom domain can't be added while a CNAME exists. Leave MX and TXT records alone.",
               "docs": [
                 "custom-domains",
                 "registrar"
@@ -1553,7 +1553,7 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
@@ -1604,7 +1604,7 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
@@ -1646,7 +1646,7 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
@@ -1687,7 +1687,7 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
@@ -1719,7 +1719,7 @@
             {
               "who": "you",
               "title": "Add your domain to Cloudflare",
-              "detail": "Cloudflare dashboard → Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan isn't guaranteed to find every record: check your root, www and email records (MX, SPF, DKIM) are all there.",
+              "detail": "In the Cloudflare dashboard, go to Domains → Onboard a domain. Enter your root domain and let it scan your DNS. The scan can miss records, so check your root, www and email records (MX, SPF, DKIM) are all there.",
               "docs": [
                 "full-setup",
                 "quick-scan"
@@ -1842,13 +1842,13 @@
       {
         "who": "you",
         "title": "Keep your current host running",
-        "detail": "Don't turn anything off until the new version has run cleanly for a few days."
+        "detail": "Don't turn anything off until the new version has worked well for a few days."
       },
       {
         "who": "claude",
-        "title": "Install Wrangler in the project",
+        "title": "Add Wrangler to your project",
         "cmd": "npm i -D wrangler@latest",
-        "detail": "Changes `package.json`.",
+        "detail": "Wrangler is Cloudflare's command-line tool. Run this in your project folder.",
         "docs": [
           "wrangler-install"
         ]
@@ -1857,7 +1857,7 @@
         "who": "you",
         "title": "Log in to Cloudflare",
         "cmd": "npx wrangler login",
-        "detail": "Opens a browser to approve access.",
+        "detail": "This opens a browser window where you approve access.",
         "docs": [
           "wrangler-install"
         ]
@@ -1865,14 +1865,14 @@
     ],
     "blockers_step": {
       "who": "claude",
-      "title": "Fix the blockers, one at a time",
-      "detail": "Review each change before the next one."
+      "title": "Make the changes listed above, one at a time",
+      "detail": "Check that each one works before starting the next."
     },
     "secrets": {
       "who": "you",
-      "title": "Set your secrets",
+      "title": "Add your secret keys",
       "cmd": "npx wrangler secret put NAME",
-      "detail": "Run once per secret (API keys, service-role keys, database URLs). Values go into your terminal, never into a config file. For local dev, put them in `.dev.vars` and keep it out of git.",
+      "detail": "Run this once for each secret, like API keys or database addresses. You type the value into the terminal, so it never sits in a file. For testing on your computer, put them in a `.dev.vars` file and keep that file out of git.",
       "docs": [
         "secrets",
         "env-vars"
@@ -1880,7 +1880,7 @@
     },
     "test_local": {
       "who": "claude",
-      "title": "Test locally",
+      "title": "Try it on your computer",
       "cmd": "npx wrangler dev",
       "docs": [
         "wrangler-config"
@@ -1888,22 +1888,22 @@
     },
     "deploy": {
       "who": "claude",
-      "title": "Deploy to a workers.dev test URL",
+      "title": "Put it online at a test address",
       "cmd": "npx wrangler deploy",
-      "detail": "Your app gets a `*.workers.dev` URL. Your real domain isn't touched yet.",
+      "detail": "You get a free `*.workers.dev` address. Your real domain isn't touched yet.",
       "docs": [
         "workers-dev"
       ]
     },
     "test_remote": {
       "who": "you",
-      "title": "Test the workers.dev URL",
-      "detail": "Sign in, submit forms, upload a file, trigger a job. Anything that worked on the old host."
+      "title": "Try everything at the test address",
+      "detail": "Sign in, send a form, upload a file. Anything that worked before should work here too."
     },
     "custom_domain": {
       "who": "you",
-      "title": "Add your custom domain",
-      "detail": "Dashboard: Workers & Pages → your Worker → Settings → Domains & Routes → Add → Custom Domain. Or add `\"routes\": [{ \"pattern\": \"example.com\", \"custom_domain\": true }]` to `wrangler.jsonc` and deploy. The certificate can take a few minutes.",
+      "title": "Point your domain at the new version",
+      "detail": "In the Cloudflare dashboard, open Workers & Pages, pick your Worker, then go to Settings → Domains & Routes and add a Custom Domain. The security certificate can take a few minutes to appear.",
       "docs": [
         "custom-domains"
       ]
@@ -1912,7 +1912,7 @@
       {
         "who": "you",
         "title": "Watch it for a few days, then turn off the old host",
-        "detail": "Keep the old deployment until you're confident."
+        "detail": "Keep the old version around until you're sure."
       }
     ],
     "rollback": [
@@ -1926,8 +1926,8 @@
     ],
     "dns_on_cloudflare": {
       "who": "you",
-      "title": "Your DNS is already on Cloudflare: skip the nameserver change",
-      "detail": "Cloudflare dashboard → your domain → DNS → Records: remove any A, AAAA or CNAME record for the hostname you'll use (for example a CNAME to Vercel), then add the custom domain. Leave MX and TXT records alone.",
+      "title": "Your DNS is already on Cloudflare, so skip the nameserver change",
+      "detail": "In the Cloudflare dashboard, open your domain and go to DNS → Records. Delete any A, AAAA or CNAME record for the address you'll use (for example one pointing at Vercel), then add the custom domain. Leave the MX and TXT records alone, because those run your email.",
       "docs": [
         "custom-domains"
       ]
@@ -1935,7 +1935,7 @@
     "email_records": {
       "who": "you",
       "title": "Write down your email records before touching DNS",
-      "detail": "Your email runs on {email}. Before switching nameservers, copy every MX record and the TXT records for SPF, DKIM and DMARC from your current DNS, then check they all appear in Cloudflare → DNS → Records. Missing ones mean email stops arriving.",
+      "detail": "Your email runs on {email}. Before you switch nameservers, copy every MX record and the TXT records for SPF, DKIM and DMARC. Afterwards, check they all show up in Cloudflare under DNS → Records. If one is missing, email stops arriving.",
       "docs": [
         "full-setup",
         "quick-scan"
@@ -2198,7 +2198,7 @@
         "server:cloudflare",
         "cf-cache-status"
       ],
-      "note": "Cloudflare is in front of this site. That's not the same as hosting: the app might run on Workers or Pages, or on another server behind Cloudflare. Pick where the code actually runs."
+      "note": "Cloudflare sits in front of this site. That doesn't tell us where the code runs. It might be on Cloudflare, or on another server behind it."
     },
     "framework": [
       {
@@ -2240,7 +2240,7 @@
           "<astro-island",
           "/_astro/"
         ],
-        "note": "From outside you can't tell whether server rendering is on. If it is, change this to Astro (server rendering)."
+        "note": "From outside we can't tell if this Astro site renders pages on a server. If it does, the move takes a little more work. The Claude Code skill can tell from your code."
       },
       {
         "name": "React Router / Remix",
@@ -2402,7 +2402,7 @@
           "<form[^>]+data-netlify=\"true\"",
           "<form[^>]+netlify[ >]"
         ],
-        "note": "Netlify Forms only work on Netlify. Off Netlify, the form needs its own handler (a Worker route)."
+        "note": "Netlify Forms only work on Netlify. After the move, the form needs something else to receive it, like a small Worker route."
       }
     ],
     "unseen": {

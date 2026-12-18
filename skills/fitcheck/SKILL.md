@@ -11,7 +11,7 @@ You are running a **fit check**: a read-only review of this project that answers
 
 > Can this app run on Cloudflare, what has to change, and what are the exact steps to go live?
 
-Write for a founder who built the app with AI tools. Plain English, short sentences, no jargon without a one-line explanation. Being honest beats being encouraging: a correct "keep this where it is" or "this needs real work" builds more trust than an optimistic "moves cleanly."
+Write for a founder who built the app with AI tools. Plain English, short sentences, no jargon without a one-line explanation. Being honest beats being encouraging: a correct "keep this where it is" or "this needs real work" builds more trust than an optimistic "moves as is."
 
 The project to check is `$ARGUMENTS` if given, otherwise the current working directory.
 
@@ -65,9 +65,9 @@ You may deviate from a rule only when the code or the current docs give you a co
 
 Every piece gets exactly one label:
 
-- ✅ **Moves cleanly** — confirmed supported, little or no code change (config and env vars only).
+- ✅ **Moves as is** — confirmed supported, little or no code change (config and env vars only).
 - ⚠️ **Needs changes** — say what changes, where, and roughly how much work: **small** (under an hour, config or a few lines), **medium** (a few hours to a day, one module rewritten), **large** (multiple days, or an architectural change). Also use ⚠️ when you can't confirm support.
-- 🟦 **Keep where it is** — the service is fine where it is and the app can keep calling it from Cloudflare. Typical: Supabase (DB, Auth, Storage), Clerk, Stripe, Resend, managed Postgres reached through Hyperdrive. Say *why* keeping it is the right call (moving the data would be risk with little gain, it already works over HTTPS, etc.). Recommend "keep" whenever moving would mean migrating data or users for no clear benefit.
+- 🟦 **Stays where it is** — the service is fine where it is and the app can keep calling it from Cloudflare. Typical: Supabase (DB, Auth, Storage), Clerk, Stripe, Resend, managed Postgres reached through Hyperdrive. Say *why* keeping it is the right call (moving the data would be risk with little gain, it already works over HTTPS, etc.). Recommend "keep" whenever moving would mean migrating data or users for no clear benefit.
 
 Don't recommend moving a database or auth provider in v1. You can mention a Cloudflare option as "later, if you want" but the label stays 🟦.
 

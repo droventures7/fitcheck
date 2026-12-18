@@ -121,7 +121,7 @@ const strip = (s) => String(s).replace(/\.$/, "").toLowerCase();
 // Finds the zone (usually the registered domain) for a hostname, using NS / SOA.
 async function findZone(host) {
   const r = await doh(host, "NS");
-  if (r.Status === 3) throw new CheckError("not_found", 404, `${host} doesn't exist: there are no DNS records for it. Check the spelling.`);
+  if (r.Status === 3) throw new CheckError("not_found", 404, `We couldn't find ${host}. There are no DNS records for it, so check the spelling.`);
   const ns = (r.Answer || []).filter((a) => a.type === 2).map((a) => strip(a.data));
   if (ns.length) return { zone: host, ns };
   const soa = (r.Authority || []).find((a) => a.type === 6);
@@ -134,7 +134,7 @@ async function findZone(host) {
 // Resolves a hostname to IPs and refuses private/reserved ones (SSRF guard).
 async function assertPublicHost(host) {
   const [a, aaaa] = await Promise.all([doh(host, "A"), doh(host, "AAAA")]);
-  if (a.Status === 3 && aaaa.Status === 3) throw new CheckError("not_found", 404, `${host} doesn't exist: there are no DNS records for it. Check the spelling.`);
+  if (a.Status === 3 && aaaa.Status === 3) throw new CheckError("not_found", 404, `We couldn't find ${host}. There are no DNS records for it, so check the spelling.`);
   const ips = [...(a.Answer || []), ...(aaaa.Answer || [])].filter((x) => x.type === 1 || x.type === 28).map((x) => x.data);
   if (!ips.length) throw new CheckError("no_site", 422, `${host} has no website records (no A or AAAA). Is the site on another hostname, like www.${host}?`);
   if (ips.some(isPrivateIp)) throw new CheckError("blocked", 422, `${host} points to a private or reserved address, so fitcheck won't fetch it.`);
@@ -254,7 +254,7 @@ export async function checkSite(rules, host) {
       hosting = { status: "found", value: sig.name, maps_to: sig.maps_to, evidence: [...ev, ...redirectEv] };
       if (sig.builder) {
         builder = { name: sig.name, evidence: ev.slice(0, 2) };
-        hosting.note = `${sig.name} is a site builder: the site is built on a platform, not custom code. You can keep it there and still move DNS to Cloudflare; moving the site itself means rebuilding it.`;
+        hosting.note = `${sig.name} is a site builder, so the site lives on their platform rather than in your own code. You can keep it there and still move your DNS to Cloudflare. Moving the site itself means rebuilding it.`;
       }
       break;
     }
@@ -264,7 +264,7 @@ export async function checkSite(rules, host) {
   if (cfEv.length) {
     if (hosting.status === "found") {
       hosting.evidence.push(...cfEv);
-      hosting.note = [hosting.note, `Cloudflare is in front of ${hosting.value}: proxied, not hosted.`].filter(Boolean).join(" ");
+      hosting.note = [hosting.note, `Cloudflare sits in front of ${hosting.value}, but the site itself runs on ${hosting.value}.`].filter(Boolean).join(" ");
     } else {
       hosting = { status: "unknown", evidence: cfEv, proxied: true, note: o.cloudflare_proxy.note };
     }
@@ -325,7 +325,7 @@ export function selfSite(host) {
     auth: none("fitcheck has no sign-in."),
     storage: none("fitcheck stores no files."),
     jobs: none("fitcheck runs no background jobs."),
-    notes: ["You checked fitcheck itself. A Worker can't fetch its own site, so this answer comes from fitcheck, not from the outside check."],
+    notes: ["A Worker can't load its own site from outside, so fitcheck describes itself here."],
   };
 }
 
@@ -351,7 +351,7 @@ export async function checkDns(rules, host) {
       status: "found",
       value: sig ? sig.name : `Other (${mx[0].split(".").slice(-2).join(".")})`,
       evidence: mx.slice(0, 2).map((m) => `MX ${m}`),
-      note: "Keep your email records (MX, plus TXT for SPF, DKIM and DMARC) when you move DNS, or email stops arriving.",
+      note: "When you move DNS, copy your email records over too, or email stops arriving. The plan covers this.",
     };
   }
   return { zone, dns, email };
@@ -366,16 +366,16 @@ export async function checkRegistrar(rules, host) {
       signal: AbortSignal.timeout(6000),
     });
   } catch {
-    return { zone, registrar: { status: "unknown", evidence: [], note: "The registry's lookup service (RDAP) didn't answer in time. Pick your registrar." } };
+    return { zone, registrar: { status: "unknown", evidence: [], note: "The public registration record didn't answer in time, so the plan leaves out the domain steps." } };
   }
   if (!res.ok) {
-    return { zone, registrar: { status: "unknown", evidence: [`RDAP answered ${res.status}`], note: "This domain's registry doesn't publish its registrar over RDAP. Pick your registrar." } };
+    return { zone, registrar: { status: "unknown", evidence: [`RDAP answered ${res.status}`], note: "This domain's registry doesn't publish who it's registered with, so the plan leaves out the domain steps." } };
   }
   const data = await res.json().catch(() => ({}));
   const ent = (data.entities || []).find((e) => (e.roles || []).includes("registrar"));
   const fn = ent && ((ent.vcardArray || [])[1] || []).find((f) => f[0] === "fn");
   const name = fn ? String(fn[3]) : ent && ent.handle ? String(ent.handle) : null;
-  if (!name) return { zone, registrar: { status: "unknown", evidence: [], note: "RDAP didn't name a registrar. Pick yours." } };
+  if (!name) return { zone, registrar: { status: "unknown", evidence: [], note: "The public record didn't name a registrar, so the plan leaves out the domain steps." } };
   const sig = rules.outside.registrars.find((r) => re(r.pattern).test(name));
   return {
     zone,
@@ -384,7 +384,7 @@ export async function checkRegistrar(rules, host) {
       value: short(name, 48),
       maps_to: sig ? sig.maps_to : "other",
       evidence: [`RDAP registrar: ${short(name, 48)}`],
-      note: sig ? undefined : "This is the registrar on record. If you bought the domain through a host or reseller (Vercel, Squarespace, Wix…), the record can name their wholesale registrar instead. Change this to where you actually manage the domain.",
+      note: sig ? undefined : "This is the company on the public record. If you bought the domain through a host or reseller, it can name the company behind them instead. The plan uses general steps for it.",
     },
   };
 }

@@ -9,7 +9,7 @@
     {
       "name": "fitcheck",
       "source": "./",
-      "description": "Read-only scan of your project that writes FIT-CHECK.md: what moves to Cloudflare cleanly, what needs changes, what to keep where it is, and the go-live plan."
+      "description": "Read-only scan of your project that writes FIT-CHECK.md: what moves to Cloudflare cleanly, what needs changes, what to stays where it is, and the go-live plan."
     }
   ]
 }

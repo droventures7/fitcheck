@@ -2,9 +2,9 @@
 
 **See if your app fits on Cloudflare, and get the plan to move it.**
 
-**Try it at [runfitcheck.dev](https://runfitcheck.dev):** type your app's domain. A small Worker looks at what any browser can see: response headers and HTML (hosting, framework, services in the page), DNS (nameservers and email), and RDAP (registrar). Every finding shows its evidence, and anything that isn't visible from outside (database, auth, storage, background jobs) is left for you to pick, never guessed. Confirm or change each card, then build a fit report with a map of your app's parts to Cloudflare, a go-live checklist with your registrar's DNS steps, and a `FIT-CHECK.md` download. Rules only, no AI. Your domain isn't stored: only anonymous counts (like "hosted on Vercel") are kept.
+**Try it at [runfitcheck.dev](https://runfitcheck.dev).** Type your app's domain and press Run. fitcheck looks at what any browser can see (your homepage, your DNS records and the public record of who your domain is registered with) and answers Yes, Mostly or Not yet, in one plain sentence. Anything it can't see from outside, like your database, it asks you about, and the answer updates as you pick. You get a map of where each part goes, a step-by-step plan for your registrar, and a `FIT-CHECK.md` to download. Every finding has a "how we know" note. Rules only, no AI, and your domain isn't kept.
 
-Want more than the outside view? Under **Go deeper** you can scan a public GitHub repo (reads `package.json` and config files, cached by commit, repo names never stored) or describe every part in the full stack picker. Private repo? Use the skill.
+You can also scan a public GitHub repo to add what's in the code. Private repo? Use the skill.
 
 **Go deeper with the [Claude Code](https://code.claude.com) skill.** Run it inside your project and it reads your actual code, then writes a plain-English report on what moves to Cloudflare cleanly, what needs changes, and what should stay where it is, plus a step-by-step go-live plan. It only reads. It doesn't deploy, touch DNS or edit your code unless you say yes to that specific step.
 
@@ -100,9 +100,9 @@ You get:
 
 | | Label | Meaning |
 |---|---|---|
-| ✅ | Moves cleanly | Supported today, config and env vars only. |
+| ✅ | Moves as is | Supported today, config and env vars only. |
 | ⚠️ | Needs changes | What, where, and roughly how much work (small, medium, large). Also used when fitcheck can't confirm support. |
-| 🟦 | Keep where it is | It's fine where it lives. Connect to it from Cloudflare instead of moving data. Supabase, Clerk, Stripe, your managed Postgres. |
+| 🟦 | Stays where it is | It's fine where it lives. Connect to it from Cloudflare instead of moving data. Supabase, Clerk, Stripe, your managed Postgres. |
 
 ### What it detects
 

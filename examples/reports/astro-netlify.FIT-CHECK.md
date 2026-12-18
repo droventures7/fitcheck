@@ -7,7 +7,7 @@
 
 This is a small static Astro 5 site. The pages, sitemap, redirects and security headers move to Cloudflare Workers static assets with config changes only. Two Netlify-only features need replacing: the contact form (Netlify Forms) and the newsletter signup (a Netlify Function). Both become one small Worker file of a few dozen lines. Resend, your email provider, stays where it is.
 
-| ✅ Moves cleanly | ⚠️ Needs changes | 🟦 Keep where it is |
+| ✅ Moves as is | ⚠️ Needs changes | 🟦 Stays where it is |
 |---|---|---|
 | 4 | 3 | 1 |
 

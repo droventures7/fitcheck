@@ -1,43 +1,26 @@
 // runfitcheck.dev
-// 1. Domain check (hero): calls /api/check in three parts, shows a card as each part returns, then builds the report.
-// 2. Go deeper: repo scan (/api/scan) and the full stack picker.
-// Every report is rendered by the same rules engine (engine.js + rules.json). No AI.
+// Type a domain, press Run. /api/check looks at the site, its DNS and its registrar, then the report renders straight away.
+// Anything the check can't see is asked as a question below the answer, and every answer updates the report.
+// A public GitHub repo scan (/api/scan) can add what's in the code. Every verdict comes from rules.json, never from AI.
 import { evaluate, toMarkdown } from "/engine.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const rich = (s) => escapeHtml(s).replace(/`([^`]+)`/g, "<code>$1</code>"); // escape, then `code` spans
-const docLinks = (docs) => docs.map((d) => `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${escapeHtml(d.title)} ↗</a>`).join("");
+const plain = (s) => String(s).replace(/`/g, "");
+const docLinks = (docs) => (docs || []).map((d) => `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${escapeHtml(d.title)}</a>`).join("");
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const fmtTime = (ms) => (ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`);
+const wide = matchMedia("(min-width: 761px)");
+const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const LABEL_TEXT = { ok: "Moves as is", warn: "Needs changes", keep: "Stays where it is" };
+const dot = (label) =>
+  LABEL_TEXT[label]
+    ? `<span class="dot ${label}" aria-hidden="true"></span><span class="sr-only">${LABEL_TEXT[label]}.</span>`
+    : `<span class="dot" aria-hidden="true"></span>`;
 
 let rules;
 
-const ICONS = {
-  hosting: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
-  framework: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
-  dns: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  registrar: '<path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5"/>',
-  email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-  database: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
-  auth: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
-  storage: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
-  jobs: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-};
-const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ""}</svg>`;
-const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-
-// ---------- small UI helpers ----------
-
-let toastTimer;
-function toast(html, kind = "") {
-  const t = $("#toast");
-  t.className = "toast" + (kind ? " " + kind : "");
-  t.innerHTML = html;
-  t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 4200);
-}
+// ---------- small helpers ----------
 
 function setupTheme() {
   const btn = $("#theme-btn");
@@ -57,7 +40,7 @@ function setupTheme() {
 function setupCopyButtons() {
   document.querySelectorAll("[data-copy]").forEach((btn) =>
     btn.addEventListener("click", () => {
-      const text = document.getElementById(btn.dataset.copy).innerText.replace(/^> /gm, "").trim();
+      const text = document.getElementById(btn.dataset.copy).innerText.trim();
       navigator.clipboard.writeText(text).then(() => {
         btn.textContent = "Copied";
         setTimeout(() => (btn.textContent = "Copy"), 1600);
@@ -66,11 +49,20 @@ function setupCopyButtons() {
   );
 }
 
-// Short hover/focus definitions for Cloudflare terms (rules.json → glossary). Skips text inside <code>.
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Short hover/focus definitions for Cloudflare terms (rules.json → glossary), first use only. Skips text inside <code>.
+let glossUsed = new Set();
 function gloss(html) {
   const g = rules.glossary || {};
   const terms = Object.keys(g).sort((a, b) => b.length - a.length);
-  const used = new Set();
   const slots = [];
   let inCode = 0;
   const out = html
@@ -83,10 +75,10 @@ function gloss(html) {
       }
       if (inCode) return seg;
       for (const t of terms) {
-        if (used.has(t)) continue;
+        if (glossUsed.has(t)) continue;
         const re = new RegExp(`(^|[^\\w-])(${t.replace(/ /g, "\\s")})(?![\\w-])`);
         if (!re.test(seg)) continue;
-        used.add(t);
+        glossUsed.add(t);
         seg = seg.replace(re, (_, pre, word) => {
           slots.push(`<span class="term" tabindex="0">${word}<span class="def" role="tooltip">${escapeHtml(g[t])}</span></span>`);
           return `${pre}\u0000${slots.length - 1}\u0000`;
@@ -98,609 +90,570 @@ function gloss(html) {
   return out.replace(/\u0000(\d+)\u0000/g, (_, i) => slots[i]);
 }
 
-// ---------- the report (used by the domain check, the repo scan and the picker) ----------
+const joinWords = (list) => (list.length <= 1 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+// ---------- custom dropdown (listbox pattern, keyboard accessible) ----------
+
+let ddSeq = 0;
+function dropdown({ labelId, options, value, onChange }) {
+  const n = ++ddSeq;
+  const wrap = document.createElement("div");
+  wrap.className = "dd";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "dd-btn";
+  btn.id = `dd${n}-btn`;
+  btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-labelledby", `${labelId} ${btn.id}`);
+  const list = document.createElement("ul");
+  list.className = "dd-list";
+  list.id = `dd${n}-list`;
+  list.tabIndex = -1;
+  list.hidden = true;
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-labelledby", labelId);
+  btn.setAttribute("aria-controls", list.id);
+  const items = options.map((o, i) => {
+    const li = document.createElement("li");
+    li.id = `dd${n}-o${i}`;
+    li.setAttribute("role", "option");
+    li.dataset.value = o.id;
+    li.textContent = o.label;
+    list.append(li);
+    return li;
+  });
+  wrap.append(btn, list);
+
+  let cur = value;
+  let active = 0;
+  const indexOf = (v) => Math.max(0, items.findIndex((li) => li.dataset.value === v));
+  const paintButton = () => (btn.innerHTML = `<span class="dd-val">${escapeHtml(items[indexOf(cur)].textContent)}</span>${CHEV}`);
+  const paintList = () => {
+    items.forEach((li, i) => {
+      li.setAttribute("aria-selected", String(li.dataset.value === cur));
+      li.classList.toggle("active", i === active);
+    });
+    list.setAttribute("aria-activedescendant", items[active].id);
+    const li = items[active];
+    if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
+    else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
+  };
+  const open = () => {
+    list.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    active = indexOf(cur);
+    paintList();
+    list.focus();
+  };
+  const close = (focusButton) => {
+    list.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (focusButton) btn.focus();
+  };
+  const choose = (i) => {
+    const changed = items[i].dataset.value !== cur;
+    cur = items[i].dataset.value;
+    paintButton();
+    close(true);
+    if (changed) onChange(cur);
+  };
+
+  btn.addEventListener("click", () => (list.hidden ? open() : close(true)));
+  btn.addEventListener("keydown", (e) => {
+    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      open();
+    }
+  });
+  list.addEventListener("keydown", (e) => {
+    const last = items.length - 1;
+    if (e.key === "ArrowDown") active = Math.min(last, active + 1);
+    else if (e.key === "ArrowUp") active = Math.max(0, active - 1);
+    else if (e.key === "Home") active = 0;
+    else if (e.key === "End") active = last;
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); return choose(active); }
+    else if (e.key === "Escape") { e.preventDefault(); return close(true); }
+    else if (e.key === "Tab") return close(false);
+    else if (e.key.length === 1 && /\S/.test(e.key)) {
+      const k = e.key.toLowerCase();
+      const order = [...items.slice(active + 1), ...items.slice(0, active + 1)];
+      const hit = order.find((li) => li.textContent.toLowerCase().startsWith(k));
+      if (hit) active = items.indexOf(hit);
+    } else return;
+    e.preventDefault();
+    paintList();
+  });
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest("li");
+    if (li) choose(items.indexOf(li));
+  });
+  list.addEventListener("mousemove", (e) => {
+    const li = e.target.closest("li");
+    if (li && items.indexOf(li) !== active) { active = items.indexOf(li); paintList(); }
+  });
+  wrap.addEventListener("focusout", (e) => {
+    if (!wrap.contains(e.relatedTarget)) close(false);
+  });
+  paintButton();
+  return wrap;
 }
 
-// Label icon: a colored dot plus hidden text, so screen readers hear the label.
-const LABEL_TEXT = { ok: "Moves cleanly", warn: "Needs changes", keep: "Keep where it is" };
-function dot(label) {
-  return `<span class="dot ${label}" aria-hidden="true"></span><span class="sr-only">${LABEL_TEXT[label]}</span>`;
+// ---------- state ----------
+
+// site/dns/registrar: results from /api/check. repo: result from /api/scan. answers: what the person picked.
+const state = { host: null, site: null, dns: null, registrar: null, failed: {}, repo: null, answers: {} };
+const SITE_KEY = { host: "hosting", framework: "framework", database: "database", auth: "auth", storage: "storage", jobs: "jobs" };
+const QUESTIONS = [
+  { dim: "host", q: "Where does your code run?" },
+  { dim: "framework", q: "What is your site built with?" },
+  { dim: "database", q: "What database do you use?" },
+  { dim: "auth", q: "How do people sign in?", more: true },
+  { dim: "storage", q: "Where are uploaded files kept?", more: true },
+  { dim: "jobs", q: "Does anything run on a schedule or in the background?", more: true },
+];
+const optionLabel = (dim, id) => {
+  const o = rules.dimensions.find((d) => d.id === dim)?.options.find((x) => x.id === id);
+  return o ? o.label : id;
+};
+
+// What we know about a part without asking: from the repo scan first (it reads the code), then from the outside check.
+function known(dim) {
+  const r = state.repo;
+  if (r && r.selection && r.selection[dim]) {
+    const files = (r.evidence && r.evidence[dim]) || [];
+    return { value: optionLabel(dim, r.selection[dim]), maps_to: r.selection[dim], evidence: files.length ? files.map((f) => `found ${f} in the repo`) : ["found in the repo"], source: "repo" };
+  }
+  const f = state.site && state.site[SITE_KEY[dim]];
+  if (f && (f.status === "found" || f.status === "seen") && f.maps_to) return { ...f, source: "site" };
+  return null;
 }
 
-function verdictSentence(r) {
-  const s = r.summary ? r.summary.charAt(0).toLowerCase() + r.summary.slice(1) : "";
-  if (r.verdict.id === "unknown") return `${r.verdict.name}: ${r.verdict.when}`;
-  return s ? `${r.verdict.name}: ${s}` : `${r.verdict.name}.`;
+function selection() {
+  const sel = {};
+  for (const { dim } of QUESTIONS) {
+    const a = state.answers[dim];
+    const k = known(dim);
+    if (a && a !== "unsure") sel[dim] = a;
+    else if (k) sel[dim] = k.maps_to;
+  }
+  const reg = state.registrar && state.registrar.registrar;
+  if (reg && reg.status === "found" && reg.maps_to) sel.registrar = reg.maps_to;
+  return sel;
 }
 
-/**
- * Renders a report into `container`.
- * cfg = { sel, opts, meta: { title, source }, extraHtml, mdExtra(text) → text, prefix }
- */
-function renderReport(container, cfg) {
-  const r = evaluate(rules, cfg.sel, cfg.opts || {});
-  const L = rules.labels;
-  const id = cfg.prefix;
-  const wide = matchMedia("(min-width: 761px)").matches;
+function context() {
+  const d = state.dns;
+  const ctx = { notes: [] };
+  if (d && d.dns && d.dns.status === "found") {
+    ctx.dnsProvider = d.dns.value;
+    ctx.dnsCloudflare = !!d.dns.cloudflare;
+  }
+  if (d && d.email && d.email.status === "found" && !d.email.none) ctx.email = d.email.value;
+  return ctx;
+}
 
-  // Map view: parts on the left, Cloudflare targets on the right, one wire per row.
+// ---------- the plain answer ----------
+
+const SIZE = { small: "small", medium: "medium-sized", large: "big" };
+
+function plainAnswer(r, sel, ctx) {
+  if (state.site && state.site.self) return { word: "Yes", tone: "ok", sentence: "This is fitcheck. It runs on Cloudflare Workers." };
+  const nameOf = (row) => {
+    const k = known(row.dimension);
+    return k && k.maps_to === sel[row.dimension] && k.value ? k.value : row.choice;
+  };
+  const builder = state.site && state.site.hosting && state.site.hosting.status === "found" ? state.site.hosting.value : "a site builder";
+  const changes = [];
+  const moves = [];
+  const stays = [];
+  const ordered = [...r.rows].sort((a, b) => (b.dimension === "host") - (a.dimension === "host"));
+  for (const row of ordered) {
+    const name = row.dimension.startsWith("signal:") ? plain(row.part) : nameOf(row);
+    if (row.label === "warn") {
+      if (row.dimension === "framework" && sel.framework === "platform") changes.push(`your site is built in ${builder}, so moving it means rebuilding it`);
+      else if (row.effort === "unknown" || !SIZE[row.effort]) changes.push(`${name} needs a closer look`);
+      else if (row.dimension === "host") changes.push(`moving off ${name} is a ${SIZE[row.effort]} job`);
+      else changes.push(`${name} needs a ${SIZE[row.effort]} change`);
+    } else if (row.label === "ok") moves.push(name);
+    else if (row.label === "keep" && !(row.dimension === "host" && sel.host === "site-builder")) stays.push(row.dimension === "dns" ? `your DNS at ${ctx.dnsProvider}` : name);
+  }
+  if (ctx.email) stays.push(`${ctx.email} email`);
+  // When a clause already has "and" in it, separate the clauses with a comma too, so the sentence stays readable.
+  const joinRest = (list) => (list.length > 1 && list.some((x) => x.includes(" and ")) ? list.slice(0, -1).join(", ") + ", and " + list[list.length - 1] : joinWords(list));
+  const rest = [];
+  if (ctx.dnsCloudflare) rest.push("your DNS is already on Cloudflare");
+  if (moves.length) rest.push(`${joinWords(moves)} ${moves.length === 1 ? "moves as is" : "move as they are"}`);
+  if (stays.length) rest.push(`${joinWords(stays)} ${stays.length === 1 ? "stays as is" : "stay as they are"}`);
+
+  if (r.alreadyOnCloudflare) {
+    const tail = [...changes, ...rest.filter((x) => !x.startsWith("your DNS is already"))];
+    return { word: "Yes", tone: "ok", sentence: `You're already on Cloudflare.${tail.length ? " " + cap(joinRest(tail)) + "." : ""}` };
+  }
+  if (!r.rows.length) {
+    return { word: "Maybe", tone: "muted", sentence: "We couldn't see what your site is built with or where its code runs. Answer the questions below and this will fill in." };
+  }
+  const word = { now: "Yes", changes: "Mostly", significant: "Not yet", unknown: "Mostly" }[r.verdict.id] || "Mostly";
+  const tone = { Yes: "ok", Mostly: "warn", "Not yet": "bad" }[word];
+  const shortRest = rest.slice(0, 3);
+  const sentence = changes.length
+    ? cap(joinWords(changes)) + (shortRest.length ? "; " + joinRest(shortRest) : "") + "."
+    : cap(joinRest(shortRest)) + ".";
+  return { word, tone, sentence };
+}
+
+// ---------- the report ----------
+
+let drawnOnce = false;
+let mapCleanup = null;
+
+function renderReport({ fresh } = {}) {
+  const box = $("#report");
+  if (fresh) {
+    drawnOnce = false;
+    box.innerHTML = `<div id="r-top"></div><div id="r-q"></div><div id="r-bottom"></div>`;
+    renderQuestions();
+  }
+  glossUsed = new Set();
+  const sel = selection();
+  const ctx = context();
+  const r = evaluate(rules, sel, { context: ctx, evidence: {}, signals: (state.repo && state.repo.signals) || [] });
+  const ans = plainAnswer(r, sel, ctx);
+  $("#r-top").innerHTML = `
+    <p class="answer-word ${ans.tone}" id="answer" tabindex="-1">${escapeHtml(ans.word)}</p>
+    <p class="answer-sentence">${escapeHtml(ans.sentence)}</p>
+    ${sourceLine()}
+    <h2 class="r-h">What we found</h2>
+    <ul class="facts">${facts(r, sel).join("")}</ul>`;
+  $("#r-top").querySelectorAll(".how").forEach((b) =>
+    b.addEventListener("click", () => {
+      const open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      document.getElementById(b.getAttribute("aria-controls")).hidden = !open;
+    })
+  );
+  renderBottom(r, sel, ans);
+}
+
+function sourceLine() {
+  const parts = [];
+  if (state.host) parts.push(`what any browser can see on ${escapeHtml(state.host)}`);
+  if (state.repo) parts.push(`the code in ${escapeHtml(state.repo.repo.owner + "/" + state.repo.repo.repo)}`);
+  return parts.length ? `<p class="source">Based on ${parts.join(" and ")}.</p>` : "";
+}
+
+function fact(key, label, value, evidence, note) {
+  const id = `how-${key}`;
+  const how = (evidence && evidence.length) || note;
+  return `<li class="fact">
+    <div class="fact-row">${dot(label)}<span class="fact-k">${escapeHtml(key === "dns" ? "DNS" : cap(FACT_NAMES[key] || key))}</span>
+      <span class="fact-v">${escapeHtml(value)}</span>
+      ${how ? `<button type="button" class="how" aria-expanded="false" aria-controls="${id}">how we know</button>` : ""}</div>
+    ${how ? `<div class="how-body" id="${id}" hidden>${(evidence || []).map((e) => `<div class="ev">${escapeHtml(e)}</div>`).join("")}${note ? `<p>${rich(note)}</p>` : ""}</div>` : ""}
+  </li>`;
+}
+const FACT_NAMES = { host: "hosting", framework: "built with", database: "database", auth: "sign-in", storage: "file storage", jobs: "background jobs", dns: "DNS", registrar: "domain registered at", email: "email" };
+
+function facts(r, sel) {
+  const out = [];
+  const rowLabel = (dim) => (r.rows.find((x) => x.dimension === dim) || {}).label;
+  const failed = (part) => state.failed[part];
+  if (state.host) {
+    for (const dim of ["host", "framework"]) {
+      const k = known(dim);
+      if (failed("site")) out.push(fact(dim, null, "Couldn't check", [], failed("site")));
+      else if (k) {
+        const lbl = rowLabel(dim) || (r.alreadyOnCloudflare ? "ok" : null);
+        out.push(fact(dim, lbl, k.value, k.evidence, k.note));
+      } else {
+        const f = state.site && state.site[SITE_KEY[dim]];
+        const v = dim === "host" && f && f.proxied ? "Behind Cloudflare, but we can't see where the code runs" : "Couldn't tell from outside";
+        out.push(fact(dim, null, v, f ? f.evidence : [], f && f.proxied ? null : null));
+      }
+    }
+  } else {
+    for (const dim of ["host", "framework"]) {
+      const k = known(dim);
+      if (k) out.push(fact(dim, rowLabel(dim), k.value, k.evidence, k.note));
+    }
+  }
+  for (const dim of ["database", "auth", "storage", "jobs"]) {
+    const k = known(dim);
+    if (k && k.maps_to !== "none") {
+      const how = k.status === "seen" ? [...k.evidence, "seen in the page, so it's probably there"] : k.evidence;
+      out.push(fact(dim, rowLabel(dim), k.value, how, k.note));
+    }
+  }
+  if (state.host) {
+    const d = state.dns;
+    if (failed("dns")) out.push(fact("dns", null, "Couldn't check", [], failed("dns")));
+    else if (d) {
+      if (d.dns.status === "found") out.push(fact("dns", "ok", d.dns.cloudflare ? "Already on Cloudflare" : d.dns.value, d.dns.evidence, d.dns.note));
+      else out.push(fact("dns", null, "Couldn't tell", d.dns.evidence, d.dns.note));
+    }
+    const g = state.registrar && state.registrar.registrar;
+    if (failed("registrar")) out.push(fact("registrar", null, "Couldn't check", [], failed("registrar")));
+    else if (g) out.push(fact("registrar", g.status === "found" ? (g.maps_to === "cloudflare" ? "ok" : "keep") : null, g.status === "found" ? g.value : "Couldn't tell", g.evidence, g.note));
+    if (d && !failed("dns")) {
+      if (d.email.none) out.push(fact("email", null, "No email on this domain", d.email.evidence));
+      else if (d.email.status === "found") out.push(fact("email", "keep", d.email.value, d.email.evidence, d.email.note));
+      else out.push(fact("email", null, "Couldn't tell", d.email.evidence, d.email.note));
+    }
+  }
+  const notes = [...((state.site && state.site.notes) || []), ...((state.repo && state.repo.notes) || [])];
+  if (notes.length) out.push(`<li class="fact fact-note">${notes.map((n) => `<p>${rich(n)}</p>`).join("")}</li>`);
+  return out;
+}
+
+function renderQuestions() {
+  // A site builder's answer doesn't depend on databases or sign-in, so those questions are skipped for it.
+  const builder = (known("framework") || {}).maps_to === "platform";
+  const asked = QUESTIONS.filter(({ dim }) => !known(dim) && !(builder && dim !== "host"));
+  const main = asked.filter((q) => !q.more);
+  const more = asked.filter((q) => q.more);
+  const box = $("#r-q");
+  box.innerHTML = "";
+  if (!asked.length) return;
+  box.innerHTML = `<h2 class="r-h">Not sure about</h2><p class="muted small">These change the answer. Pick one if you know it.</p><div class="qs"></div>${
+    more.length ? `<button type="button" class="linkbtn more-btn" aria-expanded="false" aria-controls="qs-more">More questions</button><div class="qs" id="qs-more" hidden></div>` : ""
+  }`;
+  const add = (container, { dim, q }) => {
+    const labelId = `q-${dim}`;
+    const row = document.createElement("div");
+    row.className = "q";
+    const hint = dim === "host" && state.site && state.site.hosting && state.site.hosting.proxied
+      ? `<span class="q-hint">Cloudflare sits in front of your site, but that doesn't show where the code runs.</span>` : "";
+    row.innerHTML = `<span class="q-text"><span id="${labelId}">${escapeHtml(q)}</span>${hint}</span>`;
+    const dim0 = rules.dimensions.find((d) => d.id === dim);
+    const options = [{ id: "unsure", label: "Not sure" }, ...dim0.options.map((o) => ({ id: o.id, label: o.label }))];
+    row.append(dropdown({ labelId, options, value: state.answers[dim] || "unsure", onChange: (v) => { state.answers[dim] = v; renderReport(); } }));
+    container.append(row);
+  };
+  const [qs, qsMore] = box.querySelectorAll(".qs");
+  main.forEach((q) => add(qs, q));
+  more.forEach((q) => add(qsMore, q));
+  if (!main.length && qsMore) { qsMore.hidden = false; box.querySelector(".more-btn").remove(); }
+  const mb = box.querySelector(".more-btn");
+  if (mb)
+    mb.addEventListener("click", () => {
+      const open = mb.getAttribute("aria-expanded") !== "true";
+      mb.setAttribute("aria-expanded", String(open));
+      qsMore.hidden = !open;
+      mb.textContent = open ? "Fewer questions" : "More questions";
+    });
+}
+
+function renderBottom(r, sel, ans) {
+  const box = $("#r-bottom");
+  if (mapCleanup) { mapCleanup(); mapCleanup = null; }
+  const useMap = wide.matches && r.rows.length > 0;
+
+  let parts = "";
+  if (r.rows.length) {
+    parts = `<h2 class="r-h">${r.alreadyOnCloudflare ? "What's still somewhere else" : "Where each part goes"}</h2>` + (useMap ? mapHtml(r) : listHtml(r));
+  }
+
+  const steps = r.steps;
+  const stepHtml = (s, i) => `<li>
+      <span class="n" aria-hidden="true">${i + 1}</span>
+      <div><div class="t">${rich(s.title)}</div>
+      ${s.cmd ? `<pre><code>${escapeHtml(s.cmd)}</code></pre>` : ""}
+      ${s.detail ? `<p>${gloss(rich(s.detail))}</p>` : ""}
+      ${s.docs && s.docs.length ? `<div class="docs">${docLinks(s.docs)}</div>` : ""}</div>
+    </li>`;
+  const first = steps.slice(0, 3).map(stepHtml).join("");
+  const later = steps.slice(3).map((s, i) => stepHtml(s, i + 3)).join("");
+  const regHint = !sel.registrar && state.host && !r.alreadyOnCloudflare && steps.length
+    ? `<p class="muted small">We couldn't tell where your domain is registered, so the plan doesn't include the domain steps yet.</p>` : "";
+  const plan = steps.length
+    ? `<h2 class="r-h">Your plan</h2>
+       <ol class="steps">${first}</ol>
+       ${later ? `<ol class="steps" id="steps-more" hidden>${later}</ol>
+         <button type="button" class="linkbtn" id="steps-toggle" aria-expanded="false" aria-controls="steps-more">Show all ${steps.length} steps</button>` : ""}
+       ${regHint}`
+    : r.rows.length
+      ? `<h2 class="r-h">Your plan</h2><p>Nothing to do. Everything you told us about is already where it needs to be.</p>`
+      : "";
+
+  box.innerHTML = `${parts}${plan}
+    ${r.rows.length ? `<div class="dl-row"><button type="button" class="btn primary" id="dl">Download the full plan</button><span class="muted small">A Markdown file, <code>FIT-CHECK.md</code>, with every step and link.</span></div>` : ""}`;
+
+  const t = $("#steps-toggle");
+  if (t)
+    t.addEventListener("click", () => {
+      const open = t.getAttribute("aria-expanded") !== "true";
+      t.setAttribute("aria-expanded", String(open));
+      $("#steps-more").hidden = !open;
+      t.textContent = open ? "Show fewer steps" : `Show all ${steps.length} steps`;
+    });
+  const dl = $("#dl");
+  if (dl)
+    dl.addEventListener("click", () => {
+      const title = state.host || (state.repo ? `${state.repo.repo.owner}/${state.repo.repo.repo}` : "your app");
+      const source = [state.host && `a check of ${state.host} (what any browser can see)`, state.repo && `a scan of github.com/${state.repo.repo.owner}/${state.repo.repo.repo}`].filter(Boolean).join(" and ") + ", plus your answers";
+      download("FIT-CHECK.md", toMarkdown(rules, r, { title, source, answer: ans }));
+    });
+  if (useMap) drawMap(r);
+}
+
+function listHtml(r) {
+  return `<ul class="parts">${r.rows
+    .map(
+      (row) => `<li>${dot(row.label)}<div>
+        <div class="part">${rich(row.choice === "found in package.json" ? row.part : row.choice)} <span class="arrow" aria-hidden="true">→</span> ${gloss(rich(row.target))}${row.effort && SIZE[row.effort] ? ` <span class="effort">${SIZE[row.effort]} job</span>` : ""}</div>
+        <p>${gloss(rich(row.notes))}</p>
+        ${row.docs.length ? `<div class="docs">${docLinks(row.docs)}</div>` : ""}</div></li>`
+    )
+    .join("")}</ul>`;
+}
+
+let tIndex = [];
+function mapHtml(r) {
   const targets = [];
-  const tIndex = r.rows.map((row) => {
+  tIndex = r.rows.map((row) => {
     let i = targets.findIndex((t) => t.target === row.target);
     if (i < 0) { targets.push({ target: row.target, label: row.label }); i = targets.length - 1; }
     return i;
   });
-  const mapHtml = r.rows.length
-    ? `<div class="map" id="${id}-map">
-        <svg class="wires" aria-hidden="true"></svg>
-        <ul class="map-col left" aria-label="Your app">${r.rows
-          .map((row) => `<li class="node"><div class="k">${dot(row.label)}${escapeHtml(row.dimensionLabel)}</div><div class="val">${escapeHtml(row.choice)}</div>${row.effort ? `<div class="eff">${escapeHtml(L[row.label].name.toLowerCase())} · ${escapeHtml(row.effort)}</div>` : ""}</li>`)
-          .join("")}</ul>
-        <ul class="map-col right" aria-label="On Cloudflare">${targets
-          .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}<span class="sr-only">: ${LABEL_TEXT[t.label]}</span></div><div class="val">${gloss(rich(t.target))}</div></li>`)
-          .join("")}</ul>
-      </div>
-      <div class="legend" aria-hidden="true"><span><span class="dot ok"></span>${escapeHtml(L.ok.name)}</span><span><span class="dot warn"></span>${escapeHtml(L.warn.name)}</span><span><span class="dot keep"></span>${escapeHtml(L.keep.name)}</span></div>`
-    : "";
-
-  const rowsHtml = r.rows
-    .map(
-      (row) => `<tr>
-        <td>${dot(row.label)}</td>
-        <td><div class="part">${rich(row.part)}</div><div class="why">${escapeHtml(row.choice)}</div></td>
-        <td><div class="tgt">${gloss(rich(row.target))}${row.effort ? `<span class="effort">${escapeHtml(row.effort)}</span>` : ""}</div></td>
-        <td>${gloss(rich(row.notes))}${row.evidence ? `<div class="ev">found: ${row.evidence.map(escapeHtml).join(" · ")}</div>` : ""}<div class="docs">${docLinks(row.docs)}</div></td>
-      </tr>`
-    )
-    .join("");
-
-  const onCf = !!r.alreadyOnCloudflare;
-  const blockers = r.blockers.length
-    ? r.blockers
-        .map(
-          (b, i) => `<div class="blocker"><strong>${i + 1}. ${rich(b.title)}</strong> <span class="effort">${escapeHtml(b.effort)}</span>
-            <p><b>What happens:</b> ${rich(b.what)}</p><p><b>Why:</b> ${rich(b.why)}</p><p><b>Fix:</b> ${gloss(rich(b.fix))}</p>
-            <div class="docs">${docLinks(b.docs)}</div></div>`
-        )
-        .join("")
-    : onCf ? "" : `<p class="note">Nothing here is a known blocker. Code-level issues (native modules, disk writes) only show up when you scan the repo or run the skill.</p>`;
-
-  const notes = r.notes.map((n) => `<p class="note">${gloss(rich(n.note))} <span class="docs">${docLinks(n.docs)}</span></p>`).join("");
-
-  let lastPhase = null;
-  const steps = r.steps
-    .map((s) => {
-      const phase = s.phase === "domain" ? `Domain${r.registrar ? ": " + r.registrar : ""}` : null;
-      const head = phase && phase !== lastPhase ? `<li class="phase">${escapeHtml(phase)}</li>` : "";
-      lastPhase = phase;
-      return `${head}<li>
-        <input type="checkbox" aria-label="Done: ${escapeHtml(s.title)}">
-        <div><span class="t">${s.n}. ${rich(s.title)}</span><span class="who ${s.who}">${s.who === "you" ? "you" : "claude"}</span>
-        ${s.cmd ? `<pre>${escapeHtml(s.cmd)}</pre>` : ""}
-        ${s.detail ? `<div>${gloss(rich(s.detail))}</div>` : ""}
-        ${s.docs && s.docs.length ? `<div class="docs">${docLinks(s.docs)}</div>` : ""}</div>
-      </li>`;
-    })
-    .join("");
-
-  const view = cfg.view || (wide ? "map" : "list");
-  container.innerHTML = `
-    <div class="rep">
-      ${cfg.extraHtml || ""}
-      ${onCf ? `<p class="oncf-lead"><span class="dot ok" aria-hidden="true"></span>Your app already runs on Cloudflare, so there's nothing to migrate for hosting.${r.rows.length ? " Below is only what still lives somewhere else." : ""}</p>` : ""}
-      <div class="rep-head">
-        <div>
-          <p class="verdict-line"><span class="v v-${r.verdict.id}">●</span> ${escapeHtml(verdictSentence(r))}</p>
-          <div class="meta-pills">
-            <span class="chip-s" title="${escapeHtml(r.effortText)}">effort: ${escapeHtml(r.effort)}</span>
-            <span class="chip-s">${dot("ok")}${r.counts.ok}</span>
-            <span class="chip-s">${dot("warn")}${r.counts.warn}</span>
-            <span class="chip-s">${dot("keep")}${r.counts.keep}</span>
-          </div>
-        </div>
-        <div class="rep-actions">
-          <button type="button" class="pill" data-act="copy">Copy</button>
-          <button type="button" class="btn primary" data-act="dl">Download FIT-CHECK.md</button>
-        </div>
-      </div>
-
-      ${r.rows.length ? `<div class="view-toggle" role="group" aria-label="Report view">
-        <button type="button" data-view="map" aria-pressed="${view === "map"}">Map</button>
-        <button type="button" data-view="list" aria-pressed="${view === "list"}">List</button>
-      </div>` : ""}
-      <div class="map-view" ${view === "map" ? "" : "hidden"}>${mapHtml}</div>
-      <div class="list-view" ${view === "list" ? "" : "hidden"}>
-        <div class="tbl"><table>
-          <thead><tr><th scope="col"><span class="sr-only">Label</span></th><th scope="col">Part of your app</th><th scope="col">${onCf ? "Where it goes" : "On Cloudflare"}</th><th scope="col">What to know</th></tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table></div>
-      </div>
-
-      ${blockers ? `<h4>${onCf ? "What needs changes" : "What will break"}</h4>${blockers}` : ""}
-      ${notes ? `<h4>Also check</h4>${notes}` : ""}
-      ${cfg.extraBottom || ""}
-
-      ${onCf ? "" : `
-      <h4>Go-live checklist</h4>
-      <ol class="checklist">${steps}</ol>
-      ${!cfg.sel.registrar ? `<p class="note">${escapeHtml(cfg.registrarHint || "Pick your domain registrar to add its DNS steps.")}</p>` : ""}
-
-      <h4>Rollback plan</h4>
-      <ul class="rb">${r.rollback.map((x) => `<li>${rich(x)}</li>`).join("")}</ul>
-      <div class="docs">${docLinks(r.rollbackDocs)}</div>
-
-      `}
-      <p class="rep-foot">Rules v${escapeHtml(r.rulesVersion)}, no AI. No pricing claims: see <a href="${escapeHtml(r.pricing.url)}" target="_blank" rel="noopener">${escapeHtml(r.pricing.title)}</a>. For a check of your actual code, <a href="#skill">run the skill in your repo</a>.</p>
+  return `<div class="map">
+      <svg class="wires" aria-hidden="true"></svg>
+      <ul class="map-col left" aria-label="Your app">${r.rows
+        .map((row) => `<li class="node"><div class="k">${dot(row.label)}${escapeHtml(row.dimensionLabel)}</div><div class="val">${rich(row.choice === "found in package.json" ? row.part : row.choice)}</div>${row.effort && SIZE[row.effort] ? `<div class="eff">${SIZE[row.effort]} job</div>` : ""}</li>`)
+        .join("")}</ul>
+      <ul class="map-col right" aria-label="After the move">${targets
+        .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}<span class="sr-only">. ${LABEL_TEXT[t.label]}.</span></div><div class="val">${gloss(rich(t.target))}</div></li>`)
+        .join("")}</ul>
     </div>`;
-
-  container.querySelectorAll(".checklist input").forEach((cb) => cb.addEventListener("change", () => cb.closest("li").classList.toggle("done", cb.checked)));
-
-  const md = () => {
-    const text = toMarkdown(rules, r, cfg.meta || {});
-    return cfg.mdExtra ? cfg.mdExtra(text) : text;
-  };
-  container.querySelector('[data-act="copy"]').addEventListener("click", async (e) => {
-    await navigator.clipboard.writeText(md());
-    e.target.textContent = "Copied";
-    setTimeout(() => (e.target.textContent = "Copy"), 1600);
-  });
-  container.querySelector('[data-act="dl"]').addEventListener("click", () => download("FIT-CHECK.md", md()));
-
-  // Map wires
-  const map = container.querySelector(".map");
-  if (map) {
-    let drawn = false;
-    const draw = (animate) => {
-      if (!map.offsetParent) return; // hidden
-      const box = map.getBoundingClientRect();
-      const lefts = map.querySelectorAll(".map-col.left .node");
-      const rights = map.querySelectorAll(".map-col.right .node");
-      const svg = map.querySelector(".wires");
-      svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
-      svg.innerHTML = r.rows
-        .map((row, i) => {
-          const a = lefts[i].getBoundingClientRect();
-          const b = rights[tIndex[i]].getBoundingClientRect();
-          const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
-          const x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top;
-          const dx = Math.max(24, (x2 - x1) * 0.55);
-          return `<path class="${row.label}" d="M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}"/>`;
-        })
-        .join("");
-      if (animate && !reducedMotion()) {
-        const paths = [...svg.querySelectorAll("path")];
-        paths.forEach((p) => {
-          const len = p.getTotalLength();
-          p.style.strokeDasharray = `${len}`;
-          p.style.strokeDashoffset = `${len}`;
-        });
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          svg.classList.add("draw");
-          paths.forEach((p, i) => { p.style.transitionDelay = `${i * 70}ms`; p.style.strokeDashoffset = "0"; });
-        }));
-      }
-      drawn = true;
-    };
-    const ro = new ResizeObserver(() => drawn && draw(false));
-    ro.observe(map);
-    if (view === "map") requestAnimationFrame(() => draw(true));
-    container.querySelectorAll("[data-view]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const v = b.dataset.view;
-        container.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        container.querySelector(".map-view").hidden = v !== "map";
-        container.querySelector(".list-view").hidden = v !== "list";
-        if (v === "map") requestAnimationFrame(() => draw(!drawn));
-      })
-    );
-  }
-  return r;
 }
 
-// ---------- 1. domain check ----------
+function drawMap(r) {
+  const map = $("#r-bottom .map");
+  if (!map) return;
+  const draw = (animate) => {
+    if (!map.isConnected || !map.offsetParent) return;
+    const box = map.getBoundingClientRect();
+    const lefts = map.querySelectorAll(".map-col.left .node");
+    const rights = map.querySelectorAll(".map-col.right .node");
+    const svg = map.querySelector(".wires");
+    svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+    svg.innerHTML = r.rows
+      .map((row, i) => {
+        const a = lefts[i].getBoundingClientRect();
+        const b = rights[tIndex[i]].getBoundingClientRect();
+        const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
+        const x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top;
+        const dx = Math.max(24, (x2 - x1) * 0.55);
+        return `<path class="${row.label}" d="M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}"/>`;
+      })
+      .join("");
+    if (animate && !reducedMotion()) {
+      const paths = [...svg.querySelectorAll("path")];
+      paths.forEach((p) => {
+        const len = p.getTotalLength();
+        p.style.strokeDasharray = `${len}`;
+        p.style.strokeDashoffset = `${len}`;
+      });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        svg.classList.add("draw");
+        paths.forEach((p, i) => { p.style.transitionDelay = `${i * 70}ms`; p.style.strokeDashoffset = "0"; });
+      }));
+    }
+  };
+  const ro = new ResizeObserver(() => draw(false));
+  ro.observe(map);
+  mapCleanup = () => ro.disconnect();
+  requestAnimationFrame(() => { draw(!drawnOnce); drawnOnce = true; });
+}
 
-const CATS = [
-  { key: "hosting", label: "Hosting", dim: "host", part: "site" },
-  { key: "framework", label: "Framework", dim: "framework", part: "site" },
-  { key: "dns", label: "DNS provider", dim: null, part: "dns" },
-  { key: "registrar", label: "Registrar", dim: "registrar", part: "registrar" },
-  { key: "email", label: "Email", dim: null, part: "dns" },
-  { key: "database", label: "Database", dim: "database", part: "site" },
-  { key: "auth", label: "Auth", dim: "auth", part: "site" },
-  { key: "storage", label: "File storage", dim: "storage", part: "site" },
-  { key: "jobs", label: "Background jobs", dim: "jobs", part: "site" },
-];
-const PART_LABEL = { site: "homepage", dns: "DNS", registrar: "registrar" };
-const DNS_CHOICES = [{ id: "cloudflare", label: "Cloudflare" }, { id: "other", label: "Somewhere else" }];
+function showReport() {
+  $("#report-frame").hidden = false;
+  const a = $("#answer");
+  a.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  a.focus({ preventScroll: true });
+}
 
-let run = null; // { id, host, started, findings, choice, confirmed, notes, parts }
+// ---------- the domain check ----------
+
+const FATAL = ["invalid", "not_found", "blocked", "slow_down"];
 let runSeq = 0;
 
-function optionsFor(cat) {
-  if (cat.key === "dns") return DNS_CHOICES;
-  if (!cat.dim) return [];
-  return rules.dimensions.find((d) => d.id === cat.dim).options.map((o) => ({ id: o.id, label: o.label }));
-}
-
-function choiceLabel(cat, id) {
-  const o = optionsFor(cat).find((x) => x.id === id);
-  return o ? o.label : id;
-}
-
-function renderStatus() {
-  const msg = $("#check-msg");
-  msg.className = "check-msg";
-  msg.innerHTML =
-    `Checking <b>${escapeHtml(run.host)}</b>` +
-    Object.entries(run.parts)
-      .map(([p, s]) => `<span class="st ${s.state}">${PART_LABEL[p]} ${s.state === "done" ? "✓ " + fmtTime(s.ms) : s.state === "fail" ? "✕" : "…"}</span>`)
-      .join("");
-}
-
-function renderCard(cat) {
-  const li = $(`#card-${cat.key}`);
-  const f = run.findings[cat.key];
-  if (!f) return;
-  const chosen = run.choice[cat.key];
-  const detected = f.maps_to || (cat.key === "dns" && f.status === "found" ? (f.cloudflare ? "cloudflare" : "other") : null);
-  const changed = chosen !== undefined && chosen !== (detected || "");
-  const opts = optionsFor(cat);
-
-  let tag = "";
-  if (changed) tag = "";
-  else if (f.status === "seen") tag = `<span class="tag seen">seen in page · confirm</span>`;
-  else if (f.status === "unknown") tag = `<span class="tag unknown">couldn't tell</span>`;
-
-  let value;
-  if (changed) value = chosen ? `<div class="card-value">${escapeHtml(choiceLabel(cat, chosen))}</div><div class="card-desc">You picked this${f.value ? ` (we saw ${escapeHtml(f.value)})` : ""}.</div>` : `<div class="card-value">Not sure</div>`;
-  else if (f.status === "unknown") value = `<div class="card-desc">${escapeHtml(f.note || "Can't see this from outside. Pick one, or choose Not sure.")}</div>`;
-  else value = `<div class="card-value">${escapeHtml(f.value)}</div>`;
-
-  const ev = !changed && f.evidence && f.evidence.length ? `<div class="ev">${f.evidence.map(escapeHtml).join(" · ")}</div>` : "";
-  const note = !changed && f.status !== "unknown" && f.note ? `<div class="card-note">${escapeHtml(f.note)}</div>` : "";
-
-  const canConfirm = f.status !== "unknown" && !changed;
-  const confirmed = run.confirmed.has(cat.key);
-  const select = opts.length
-    ? `<span class="select-pill"><select aria-label="${f.status === "unknown" && !changed ? "Pick" : "Change"} ${escapeHtml(cat.label.toLowerCase())}">
-        <option value="__" selected hidden>${f.status === "unknown" && !changed ? "Pick one" : "Change"}</option>
-        ${opts.map((o) => `<option value="${o.id}">${escapeHtml(o.label)}</option>`).join("")}
-        ${cat.key !== "dns" ? `<option value="">Not sure</option>` : ""}
-      </select>${CHEV}</span>`
-    : "";
-
-  li.className = "card" + (confirmed || changed ? " confirmed" : "");
-  li.hidden = false;
-  li.innerHTML = `
-    <div class="card-ico">${icon(cat.key)}</div>
-    <div class="card-main">
-      <div class="card-title">${escapeHtml(cat.label)} ${tag}</div>
-      ${value}${ev}${note}
-    </div>
-    <div class="card-actions">
-      ${canConfirm ? `<button type="button" class="pill" aria-pressed="${confirmed}" data-confirm>${confirmed ? "Confirmed" : "Confirm"}</button>` : ""}
-      ${select}
-    </div>`;
-
-  const btn = li.querySelector("[data-confirm]");
-  if (btn) btn.addEventListener("click", () => {
-    run.confirmed.has(cat.key) ? run.confirmed.delete(cat.key) : run.confirmed.add(cat.key);
-    renderCard(cat);
-    li.querySelector("[data-confirm]").focus();
-    refreshBuildHint();
-  });
-  const sel = li.querySelector("select");
-  if (sel) sel.addEventListener("change", () => {
-    run.choice[cat.key] = sel.value;
-    run.confirmed.add(cat.key);
-    renderCard(cat);
-    li.querySelector("select").focus();
-    refreshBuildHint();
-  });
-}
-
-function setFinding(key, f) {
-  run.findings[key] = f;
-  const cat = CATS.find((c) => c.key === key);
-  const detected = f.maps_to || (key === "dns" && f.status === "found" ? (f.cloudflare ? "cloudflare" : "other") : "");
-  run.choice[key] = detected || "";
-  renderCard(cat);
-}
-
-function refreshBuildHint() {
-  const pending = CATS.filter((c) => run.findings[c.key] && run.findings[c.key].status === "seen" && !run.confirmed.has(c.key));
-  $("#build-hint").textContent = pending.length
-    ? `${pending.map((c) => c.label).join(", ")} ${pending.length === 1 ? "was" : "were"} only seen in the page. Confirm or change ${pending.length === 1 ? "it" : "them"}, or build anyway.`
-    : "";
-}
-
-function failPart(part, message) {
-  for (const cat of CATS.filter((c) => c.part === part)) {
-    setFinding(cat.key, { status: "unknown", evidence: [], note: message });
-  }
-}
-
 async function runCheck(input) {
+  const status = $("#status");
+  const btn = $("#run-btn");
+  const domain = input.trim();
+  if (!domain) {
+    status.className = "status err";
+    status.textContent = "Type your app's domain first, like yourapp.com.";
+    return;
+  }
   const id = ++runSeq;
-  run = { id, host: input, started: performance.now(), findings: {}, choice: {}, confirmed: new Set(), notes: [], parts: { site: { state: "wait" }, dns: { state: "wait" }, registrar: { state: "wait" } } };
-  $("#cards").innerHTML = CATS.map((c) => `<li id="card-${c.key}" hidden></li>`).join("");
-  $("#checks").hidden = false;
-  $("#build-row").hidden = true;
-  $("#report-out").innerHTML = "";
-  $("#run-btn").disabled = true;
-  renderStatus();
-
-  let fatal = null;
-  const call = async (part) => {
-    const t0 = performance.now();
-    let data;
-    try {
-      const res = await fetch(`/api/check?part=${part}&domain=${encodeURIComponent(input)}`);
-      data = await res.json();
-    } catch {
-      data = { error: { code: "network", message: "Network error. Check your connection and try again." } };
-    }
-    if (id !== runSeq || fatal) return;
-    const ms = performance.now() - t0;
-    if (data.host) run.host = data.host;
-    if (data.error) {
-      if (["invalid", "not_found", "blocked", "slow_down"].includes(data.error.code)) {
-        fatal = data.error;
-        return;
-      }
-      run.parts[part] = { state: "fail", ms };
-      failPart(part, data.error.message);
-    } else {
-      run.parts[part] = { state: "done", ms };
-      if (part === "site") {
-        ["hosting", "framework", "database", "auth", "storage", "jobs"].forEach((k) => setFinding(k, data[k]));
-        run.notes.push(...(data.notes || []));
-      } else if (part === "dns") {
-        setFinding("dns", data.dns);
-        setFinding("email", data.email);
-      } else {
-        setFinding("registrar", data.registrar);
-      }
-    }
-    renderStatus();
-  };
-
-  await Promise.all(["site", "dns", "registrar"].map(call));
-  $("#run-btn").disabled = false;
+  const shown = domain.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  status.className = "status";
+  status.textContent = `Checking ${shown}…`;
+  btn.disabled = true;
+  const get = (part) =>
+    fetch(`/api/check?part=${part}&domain=${encodeURIComponent(domain)}`)
+      .then((res) => res.json().catch(() => ({ error: { code: "error", message: "That check didn't answer properly." } })))
+      .catch(() => ({ error: { code: "network", message: "Couldn't reach fitcheck. Check your connection and try again." } }));
+  const [site, dns, registrar] = await Promise.all([get("site"), get("dns"), get("registrar")]);
   if (id !== runSeq) return;
+  btn.disabled = false;
 
-  if (fatal) {
-    $("#checks").hidden = true;
-    const msg = $("#check-msg");
-    msg.className = "check-msg err";
-    msg.textContent = fatal.message;
-    toast(escapeHtml(fatal.code === "slow_down" ? "Slow down" : "Check stopped"), "err");
+  const fatal = [site, dns, registrar].map((x) => x.error).find((e) => e && FATAL.includes(e.code));
+  const allFailed = [site, dns, registrar].every((x) => x.error);
+  if (fatal || allFailed) {
+    status.className = "status err";
+    status.textContent = (fatal || site.error).message;
+    $("#report-frame").hidden = true;
     return;
   }
-  const total = performance.now() - run.started;
-  const ok = Object.values(run.parts).filter((p) => p.state === "done").length;
-  toast(`${ok} of 3 checks done <b>${fmtTime(total)}</b>`);
-  $("#build-row").hidden = false;
-  refreshBuildHint();
-}
-
-function buildDomainReport() {
-  const t0 = performance.now();
-  const sel = {};
-  const evidence = {};
-  for (const cat of CATS) {
-    if (!cat.dim) continue;
-    const v = run.choice[cat.key];
-    if (!v) continue;
-    sel[cat.dim] = v;
-    const f = run.findings[cat.key];
-    if (f && f.maps_to === v && f.evidence && f.evidence.length) evidence[cat.dim] = f.evidence;
-  }
-  if (!sel.framework && !sel.host) {
-    $("#build-hint").textContent = "Pick at least your framework or hosting above, so there's something to map.";
-    return;
-  }
-  const dns = run.findings.dns;
-  const email = run.findings.email;
-  const notes = [...run.notes];
-  const h = run.findings.hosting;
-  if (h && h.note && h.maps_to !== "site-builder" && run.choice.hosting === (h.maps_to || "")) notes.push(h.note); // builder note is already in its row
-  const fw = run.findings.framework;
-  if (fw && fw.note && run.choice.framework === fw.maps_to) notes.push(fw.note);
-  const context = {
-    dnsProvider: run.choice.dns === "cloudflare" ? "Cloudflare" : dns && dns.status === "found" && run.choice.dns === "other" ? dns.value : null,
-    dnsCloudflare: run.choice.dns === "cloudflare",
-    email: email && email.status === "found" && !email.none ? email.value : null,
-    notes: [...new Set(notes)],
-  };
-  const r = renderReport($("#report-out"), {
-    prefix: "dom",
-    sel,
-    opts: { evidence, context },
-    meta: { title: run.host, source: `a domain check of ${run.host} (what any browser can see), confirmed by you` },
-    registrarHint: "We couldn't tell your registrar. Pick it on the Registrar card to add its DNS steps.",
-  });
-  toast(`Report built <b>${fmtTime(performance.now() - t0)}</b>`);
-  $("#report-out").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
-  return r;
+  status.textContent = "";
+  state.host = site.host || dns.host || registrar.host;
+  state.site = site.error ? null : site;
+  state.dns = dns.error ? null : dns;
+  state.registrar = registrar.error ? null : registrar;
+  state.failed = {};
+  for (const [part, x] of [["site", site], ["dns", dns], ["registrar", registrar]]) if (x.error) state.failed[part] = x.error.message;
+  state.answers = {};
+  renderReport({ fresh: true });
+  showReport();
 }
 
 function setupDomainCheck() {
-  const form = $("#check-form");
-  const input = $("#domain");
-  form.addEventListener("submit", (e) => {
+  $("#check-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const v = input.value.trim();
-    if (!v) {
-      const msg = $("#check-msg");
-      msg.className = "check-msg err";
-      msg.textContent = "Enter your app's domain, like yourapp.com.";
-      input.focus();
-      return;
-    }
-    runCheck(v);
-  });
-  $("#example-btn").addEventListener("click", () => {
-    input.value = "nextjs.org";
-    form.requestSubmit();
-  });
-  $("#build-btn").addEventListener("click", buildDomainReport);
-}
-
-// ---------- 2. go deeper: stack picker + repo scan ----------
-
-const OPTIONAL_HINT = { framework: "pick one to start", registrar: "for DNS steps" };
-let psel = {};
-let scan = null;
-
-function readHash() {
-  const m = location.hash.match(/^#s=([^&]*)/);
-  if (!m) return {};
-  const out = {};
-  for (const pair of decodeURIComponent(m[1]).split(",")) {
-    const [k, v] = pair.split(":");
-    const dim = rules.dimensions.find((d) => d.id === k);
-    if (dim && dim.options.some((o) => o.id === v)) out[k] = v;
-  }
-  return out;
-}
-
-function writeHash() {
-  const s = Object.entries(psel).map(([k, v]) => `${k}:${v}`).join(",");
-  history.replaceState(null, "", s ? `#s=${s}` : location.pathname + location.search);
-}
-
-function scanOpts() {
-  if (!scan) return {};
-  const evidence = {};
-  for (const [dim, opt] of Object.entries(scan.selection)) if (psel[dim] === opt) evidence[dim] = scan.evidence[dim];
-  return { evidence, signals: scan.signals };
-}
-
-function syncChips() {
-  document.querySelectorAll("#picker .chip").forEach((c) => c.setAttribute("aria-pressed", String(psel[c.dataset.dim] === c.dataset.opt)));
-}
-
-function renderPickerReport() {
-  const out = $("#picker-report");
-  if (!psel.framework && !psel.host) {
-    out.innerHTML = scan && scan.unknown
-      ? `<div class="rep" style="padding:0 20px 20px;border:0;margin:0"><p class="note">We scanned <b>${escapeHtml(scan.repo.owner)}/${escapeHtml(scan.repo.repo)}</b> but couldn't tell the framework from its files. Pick it above, or run the skill in the repo.</p></div>`
-      : "";
-    return;
-  }
-  const name = scan ? `${scan.repo.owner}/${scan.repo.repo}` : null;
-  renderReport(out, {
-    prefix: "pick",
-    sel: psel,
-    opts: scanOpts(),
-    meta: scan
-      ? { title: name, source: `a scan of github.com/${name} at \`${scan.repo.sha.slice(0, 7)}\`` }
-      : { source: "the stack picker at runfitcheck.dev" },
-    extraHtml: scan ? `<p class="scanned">scanned <b>${escapeHtml(name)}</b> @ ${escapeHtml(scan.repo.sha.slice(0, 7))}${scan.repo.cached ? " · cached" : ""}</p>` : "",
-    extraBottom:
-      (scan && scan.notes && scan.notes.length ? `<h4>About this scan</h4>${scan.notes.map((n) => `<p class="note">${rich(n)}</p>`).join("")}` : "") +
-      (scan && scan.envNames && scan.envNames.length
-        ? `<h4>Environment variables (names only)</h4><p class="note">From your example env file. Set secrets with <code>npx wrangler secret put NAME</code>.</p><div class="envs">${scan.envNames.map((n) => `<code class="chip-s">${escapeHtml(n)}</code>`).join("")}</div>`
-        : ""),
-    mdExtra: (text) =>
-      scan && scan.envNames && scan.envNames.length
-        ? text.replace("## Go-live plan", `## Environment variables\n\nNames from your example env file (never values):\n\n${scan.envNames.map((n) => "- `" + n + "`").join("\n")}\n\n## Go-live plan`)
-        : text,
-    registrarHint: "Pick your domain registrar above to add its DNS steps.",
+    runCheck($("#domain").value);
   });
 }
 
-function renderPicker() {
-  const el = $("#picker");
-  el.innerHTML =
-    rules.dimensions
-      .map(
-        (dim) => `
-      <div class="group" role="group" aria-labelledby="g-${dim.id}">
-        <div class="group-head"><h3 id="g-${dim.id}">${escapeHtml(dim.label)}</h3><span>${OPTIONAL_HINT[dim.id] || "optional"}</span></div>
-        <div class="chips">${dim.options
-          .map((o) => `<button type="button" class="chip" data-dim="${dim.id}" data-opt="${o.id}" aria-pressed="${psel[dim.id] === o.id}">${escapeHtml(o.label)}</button>`)
-          .join("")}</div>
-      </div>`
-      )
-      .join("") +
-    `<div class="picker-foot"><span>rules v${escapeHtml(rules.version)} · runs in your browser</span><button type="button" class="linkbtn" id="reset">reset</button></div>`;
-
-  el.addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip");
-    if (chip) {
-      const { dim, opt } = chip.dataset;
-      if (psel[dim] === opt) delete psel[dim];
-      else psel[dim] = opt;
-      syncChips();
-      writeHash();
-      renderPickerReport();
-    }
-    if (e.target.id === "reset") {
-      psel = {};
-      scan = null;
-      setScanStatus("");
-      syncChips();
-      writeHash();
-      renderPickerReport();
-    }
-  });
-}
-
-function setScanStatus(msg, kind = "") {
-  const el = $("#scan-status");
-  el.className = "scan-status" + (kind ? " " + kind : "");
-  el.textContent = msg;
-}
+// ---------- the repo scan ----------
 
 function setupScan() {
   const form = $("#scan");
   const input = $("#repo-input");
   const btn = $("#scan-btn");
+  const status = $("#scan-status");
+  const say = (text, kind = "") => { status.className = "scan-status " + kind; status.textContent = text; };
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const repo = input.value.trim();
-    if (!repo) return setScanStatus("Paste a GitHub repo URL, like github.com/owner/repo.", "err");
+    if (!repo) return say("Paste a GitHub repo address, like github.com/owner/repo.", "err");
     btn.disabled = true;
-    btn.textContent = "Scanning…";
-    setScanStatus("Reading files from GitHub…");
-    const t0 = performance.now();
+    say("Reading the repo…");
     try {
       const res = await fetch(`/api/scan?repo=${encodeURIComponent(repo)}`);
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data || data.error) {
-        setScanStatus((data && data.error && data.error.message) || "Couldn't scan that repo. Try again, or use the picker below.", "err");
-        return;
-      }
-      scan = data;
-      const registrar = psel.registrar;
-      psel = { ...data.selection };
-      if (registrar) psel.registrar = registrar;
-      syncChips();
-      writeHash();
-      $("#picker-details").open = true;
-      renderPickerReport();
+      if (!res.ok || !data || data.error) return say((data && data.error && data.error.message) || "Couldn't read that repo. Try again in a minute.", "err");
+      state.repo = data;
       const name = `${data.repo.owner}/${data.repo.repo}`;
-      setScanStatus(
-        data.unknown ? `Scanned ${name}, but couldn't tell the framework. Pick it in the picker.` : `Scanned ${name}. Check the picks in the picker and add your registrar.`,
-        data.unknown ? "err" : "ok"
-      );
-      toast(`Repo scanned <b>${fmtTime(performance.now() - t0)}</b>`);
-      $("#picker-details").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+      say(data.unknown ? `Read ${name}, but couldn't tell what it's built with. The answer above asks you.` : `Read ${name}. The answer above now includes it.`, data.unknown ? "err" : "ok");
+      renderReport({ fresh: true });
+      showReport();
     } catch {
-      setScanStatus("Network error. Check your connection, or use the picker below.", "err");
+      say("Couldn't reach fitcheck. Check your connection and try again.", "err");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Scan";
     }
   });
 }
@@ -711,10 +664,5 @@ setupTheme();
 setupCopyButtons();
 rules = await (await fetch("/rules.json")).json();
 setupDomainCheck();
-psel = readHash();
-renderPicker();
 setupScan();
-if (Object.keys(psel).length) {
-  $("#picker-details").open = true;
-  renderPickerReport();
-}
+wide.addEventListener("change", () => { if (!$("#report-frame").hidden) renderReport(); });

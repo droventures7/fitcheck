@@ -9,7 +9,7 @@
 
 This is a Next.js 15 App Router notes app on Vercel. It uses Supabase for the database, login and file storage, and Resend for a daily email digest. Supabase and Resend stay where they are. The app moves to Cloudflare Workers through **vinext**, Cloudflare's recommended way to run Next.js. vinext is still in beta. Most of the work is small: remove Vercel-only packages, move the cron job and one redirect, and set a few flags. The biggest job is the upload route, because it uses `sharp`, which can't run on Workers. Run `npx vinext check` before you commit to the move.
 
-| ✅ Moves cleanly | ⚠️ Needs changes | 🟦 Keep where it is |
+| ✅ Moves as is | ⚠️ Needs changes | 🟦 Stays where it is |
 |---|---|---|
 | 3 | 9 | 4 |
 

@@ -7,7 +7,7 @@
 
 {{Two or three sentences. What the app is, what moves, what needs work, what stays put.}}
 
-| ✅ Moves cleanly | ⚠️ Needs changes | 🟦 Keep where it is |
+| ✅ Moves as is | ⚠️ Needs changes | 🟦 Stays where it is |
 |---|---|---|
 | {{n}} | {{n}} | {{n}} |
 

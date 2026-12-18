@@ -7,7 +7,7 @@
 
 This is a small Express API on Fly.io that talks to Postgres, Redis, S3 and Stripe, and runs two background timers in the same process. Express itself can run on Cloudflare Workers, and your Postgres database, S3 bucket and Stripe account can all stay where they are. But almost every module needs a small edit. The biggest jobs are the Redis cache (the client opens a connection when the app starts, which Workers don't allow) and the receipt upload (it saves files to the Fly disk first). Budget roughly one to two days, plus testing.
 
-| ✅ Moves cleanly | ⚠️ Needs changes | 🟦 Keep where it is |
+| ✅ Moves as is | ⚠️ Needs changes | 🟦 Stays where it is |
 |---|---|---|
 | 1 | 10 | 2 |
 
