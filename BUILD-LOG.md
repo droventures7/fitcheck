@@ -101,3 +101,15 @@ Notes on anything confusing or slow while building fitcheck and deploying runfit
 - The files are in `site/public/img/logos`, taken from Simple Icons and gilbarbara/logos (both CC0). The trademarks still belong to each company, and the footer and README say fitcheck isn't affiliated with them.
 - Labels that name several companies, and the few with no file in either set, show no logo.
 - Every logo sits on a white tile, because black marks like Next.js and Vercel would vanish on the dark theme.
+
+## 2026-12-18: live check in the hero
+
+- Running a check now plays out inside the hero window. Six rows tick off as results come back, then turn into a quick scorecard. "See the full report" scrolls down to the report, which is unchanged. It used to jump there straight away.
+- **The rows are real, but paced.** Each one waits for its own answer from `/api/check` or `/api/scan`. Those often finish in under half a second, so every row is held for at least 380ms to keep it readable. With reduced motion turned on there's no added wait.
+- The quick scorecard uses the same numbers as the report, and updates when a question further down is answered.
+- Plan steps are now separate rows with a white tile and an inset panel for the details. The tile shows a company's logo or an icon for the kind of work, and pressing it marks the step done. A line above the steps says so, because the numbers that used to be there are gone.
+- The four stage cards and the progress bar above the plan are now one track with a mark for each step. Each stage is as wide as its share of the steps (equal widths on phones).
+- Phone type is one or two sizes smaller (body text is 14px, was 16px). Text boxes stay at 16px or more, because iPhones zoom the page when a smaller one is tapped.
+- **"Not sure about" is now "What we need from you"**, in its own landscape frame. It blended into the page and read like more results. All the questions show at once (no "More questions" link), sign-in, files and background jobs are marked Optional, and the section shows the current result as answers come in.
+- Unanswered questions now say "Choose one". They used to start on "Not sure", which looked like an answer. "Not sure" is still a choice, at the end of each list.
+- **Alignment pass.** The answer lines up with the Time and Difficulty values. Rows with no company logo get a letter tile, so text starts at the same place in every row. Each pair in the map shares a row when every part has its own target. The section bar is as wide as the cards. On tablets the answer tile used to overflow by 18px, so it now gets its own row up to 900px wide.

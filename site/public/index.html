@@ -39,7 +39,7 @@
       <div class="win-body hero">
         <img class="mascot" src="/img/mascot.svg" width="120" height="72" alt="">
         <h1 id="hero-title">Could your app run on Cloudflare?</h1>
-        <p class="hero-sub">See what moves, what changes, and how long it takes.</p>
+        <p class="hero-sub">Scan your site and add the rest of your stack. In seconds, you'll see how your current setup maps to Cloudflare's products.</p>
         <div class="mode" role="radiogroup" aria-label="What to check">
           <label class="mode-opt"><input type="radio" name="mode" value="site" checked><span>Website</span></label>
           <label class="mode-opt"><input type="radio" name="mode" value="repo" aria-describedby="mode-note"><span>GitHub repo <small id="mode-note">more detail</small></span></label>
@@ -51,6 +51,8 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
           </button>
         </form>
+        <div class="live" id="live" hidden></div>
+        <p class="sr-only" id="live-say" role="status" aria-live="polite"></p>
         <p class="fine" id="fine">We only look at what any browser can see. Your domain isn't kept.</p>
         <p class="status" id="status" role="status" aria-live="polite"></p>
       </div>

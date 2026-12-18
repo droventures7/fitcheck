@@ -46,6 +46,8 @@ const logoId = (name) => {
 // The company name is always written next to the logo, so the image itself is hidden from screen readers.
 const logoImg = (id, lazy) => (id ? `<span class="logo" aria-hidden="true"><img src="/img/logos/${id}.svg" alt=""${lazy ? ' loading="lazy"' : ""}></span>` : "");
 // What we saw can be more exact than the list option: "Webflow" rather than "Site builder".
+// A row with no logo gets its first letter instead, so the text in a list always starts at the same place.
+const logoTile = (id, text) => logoImg(id) || `<span class="logo mono" aria-hidden="true">${escapeHtml(((text || "").match(/[a-z0-9]/i) || ["?"])[0].toUpperCase())}</span>`;
 const rowLogo = (row, sel) => {
   const k = known(row.dimension);
   return (k && k.maps_to === sel[row.dimension] && logoId(k.value)) || logoId(row.choice);
@@ -168,7 +170,7 @@ function dropdown({ labelId, options, value, onChange }) {
   let typed = "";
   let typedAt = 0;
   const indexOf = (v) => Math.max(0, items.findIndex((li) => li.dataset.value === v));
-  const paintButton = () => (btn.innerHTML = `<span class="dd-val">${logoImg(logoId(items[indexOf(cur)].textContent))}${escapeHtml(items[indexOf(cur)].textContent)}</span>${CHEV}`);
+  const paintButton = () => (btn.innerHTML = cur == null ? `<span class="dd-val dd-empty">Choose one</span>${CHEV}` : `<span class="dd-val">${logoImg(logoId(items[indexOf(cur)].textContent))}${escapeHtml(items[indexOf(cur)].textContent)}</span>${CHEV}`);
   const paintList = () => {
     items.forEach((li, i) => {
       li.setAttribute("aria-selected", String(li.dataset.value === cur));
@@ -381,14 +383,10 @@ function renderReport({ fresh } = {}) {
   const hasPlan = r.steps.length > 0 || hasMap;
   $("#r-top").innerHTML = `
     <nav class="r-nav" aria-label="Report sections">
-      <a href="#sec-score">Scorecard</a><a href="#sec-found">What we found</a>${hasMap ? `<a href="#sec-map">Cloudflare mapping</a>` : ""}${hasPlan ? `<a href="#sec-plan">Your plan</a>` : ""}
+      <a href="#sec-score">Scorecard</a><a href="#sec-found">What we found</a>${$("#sec-ask") ? `<a href="#sec-ask">Questions</a>` : ""}${hasMap ? `<a href="#sec-map">Cloudflare mapping</a>` : ""}${hasPlan ? `<a href="#sec-plan">Your plan</a>` : ""}
     </nav>
     <section id="sec-score" class="sec" aria-label="Scorecard">
-    <div class="score">
-      <div class="tile tile-answer">${ring(r)}<div><span class="tile-k">Answer</span><span class="tile-v answer-word ${ans.tone}" id="answer" tabindex="-1">${escapeHtml(ans.word)}</span>${tally(r)}</div></div>
-      <div class="tile"><span class="tile-k">Time</span><span class="tile-v">${escapeHtml(est.time)}</span>${timeMeter(est)}<span class="tile-sub">of hands-on work${est.dnsWait ? ", plus waiting for DNS to switch over" : ""}</span></div>
-      <div class="tile"><span class="tile-k">Difficulty</span><span class="tile-v">${escapeHtml(est.difficulty)}</span>${diffMeter(est)}</div>
-    </div>
+    ${scoreTiles(r, ans, est, "answer")}
     <p class="answer-sentence">${escapeHtml(ans.sentence)}</p>
     <p class="est-line">${est.stretchNote ? `${escapeHtml(est.stretchNote)} ` : ""}<button type="button" class="linkbtn est-toggle" aria-expanded="${estOpen}" aria-controls="est-how">How we estimate</button></p>
     <div class="est-how" id="est-how" ${estOpen ? "" : "hidden"}>
@@ -421,9 +419,20 @@ function renderReport({ fresh } = {}) {
   );
   renderBottom(r, sel, ans);
   watchNav();
+  latest = { r, sel, ans, est };
+  paintQuestions();
+  if ($("#live .quick")) $("#live").innerHTML = quickHtml(); // answers given further down update the card in the hero too
 }
 
 let estOpen = false;
+
+function scoreTiles(r, ans, est, id) {
+  return `<div class="score">
+      <div class="tile tile-answer"><span class="tile-k">Answer</span><div class="answer-row">${ring(r)}<div><span class="tile-v answer-word ${ans.tone}"${id ? ` id="${id}" tabindex="-1"` : ""}>${escapeHtml(ans.word)}</span>${tally(r)}</div></div></div>
+      <div class="tile"><span class="tile-k">Time</span><span class="tile-v">${escapeHtml(est.time)}</span>${timeMeter(est)}<span class="tile-sub">of hands-on work${est.dnsWait ? ", plus waiting for DNS to switch over" : ""}</span></div>
+      <div class="tile"><span class="tile-k">Difficulty</span><span class="tile-v">${escapeHtml(est.difficulty)}</span>${diffMeter(est)}</div>
+    </div>`;
+}
 
 // ---------- small charts ----------
 
@@ -525,59 +534,64 @@ function fact(key, label, value, evidence, note) {
   const how = (evidence && evidence.length) || note;
   return `<li class="fact">
     <div class="fact-row">${dot(label)}<span class="fact-k">${escapeHtml(key === "dns" ? "DNS" : cap(FACT_NAMES[key] || key))}</span>
-      <span class="fact-v">${logoImg(logoId(value))}<span>${escapeHtml(value)}</span></span>
+      <span class="fact-v">${logoTile(logoId(value), label ? value : "?")}<span>${escapeHtml(value)}</span></span>
       ${how ? `<button type="button" class="how" aria-expanded="false" aria-controls="${id}">how we know</button>` : ""}</div>
     ${how ? `<div class="how-body" id="${id}" hidden>${(evidence || []).map((e) => `<div class="ev">${escapeHtml(e)}</div>`).join("")}${note ? `<p>${rich(note)}</p>` : ""}</div>` : ""}
   </li>`;
 }
 const FACT_NAMES = { host: "hosting", framework: "built with", database: "database", auth: "sign-in", storage: "file storage", jobs: "background jobs", dns: "DNS", registrar: "domain registered at", email: "email" };
 
-function facts(r, sel) {
+function factData(r, sel) {
   const out = [];
   const rowLabel = (dim) => (r.rows.find((x) => x.dimension === dim) || {}).label;
   const failed = (part) => state.failed[part];
   if (state.host) {
     for (const dim of ["host", "framework"]) {
       const k = known(dim);
-      if (failed("site")) out.push(fact(dim, null, "Couldn't check", [], failed("site")));
+      if (failed("site")) out.push([dim, null, "Couldn't check", [], failed("site")]);
       else if (k) {
         const lbl = rowLabel(dim) || (r.alreadyOnCloudflare ? "ok" : null);
-        out.push(fact(dim, lbl, k.value, k.evidence, k.note));
+        out.push([dim, lbl, k.value, k.evidence, k.note]);
       } else {
         const f = state.site && state.site[SITE_KEY[dim]];
         const v = dim === "host" && f && f.proxied ? "Behind Cloudflare, but we can't see where the code runs" : "Couldn't tell from outside";
-        out.push(fact(dim, null, v, f ? f.evidence : [], f && f.proxied ? null : null));
+        out.push([dim, null, v, f ? f.evidence : [], f && f.proxied ? null : null]);
       }
     }
   } else {
     for (const dim of ["host", "framework"]) {
       const k = known(dim);
-      if (k) out.push(fact(dim, rowLabel(dim), k.value, k.evidence, k.note));
+      if (k) out.push([dim, rowLabel(dim), k.value, k.evidence, k.note]);
     }
   }
   for (const dim of ["database", "auth", "storage", "jobs"]) {
     const k = known(dim);
     if (k && k.maps_to !== "none") {
       const how = k.status === "seen" ? [...k.evidence, "seen in the page, so it's probably there"] : k.evidence;
-      out.push(fact(dim, rowLabel(dim), k.value, how, k.note));
+      out.push([dim, rowLabel(dim), k.value, how, k.note]);
     }
   }
   if (state.host) {
     const d = state.dns;
-    if (failed("dns")) out.push(fact("dns", null, "Couldn't check", [], failed("dns")));
+    if (failed("dns")) out.push(["dns", null, "Couldn't check", [], failed("dns")]);
     else if (d) {
-      if (d.dns.status === "found") out.push(fact("dns", "ok", d.dns.cloudflare ? "Already on Cloudflare" : d.dns.value, d.dns.evidence, d.dns.note));
-      else out.push(fact("dns", null, "Couldn't tell", d.dns.evidence, d.dns.note));
+      if (d.dns.status === "found") out.push(["dns", "ok", d.dns.cloudflare ? "Already on Cloudflare" : d.dns.value, d.dns.evidence, d.dns.note]);
+      else out.push(["dns", null, "Couldn't tell", d.dns.evidence, d.dns.note]);
     }
     const g = state.registrar && state.registrar.registrar;
-    if (failed("registrar")) out.push(fact("registrar", null, "Couldn't check", [], failed("registrar")));
-    else if (g) out.push(fact("registrar", g.status === "found" ? (g.maps_to === "cloudflare" ? "ok" : "keep") : null, g.status === "found" ? g.value : "Couldn't tell", g.evidence, g.note));
+    if (failed("registrar")) out.push(["registrar", null, "Couldn't check", [], failed("registrar")]);
+    else if (g) out.push(["registrar", g.status === "found" ? (g.maps_to === "cloudflare" ? "ok" : "keep") : null, g.status === "found" ? g.value : "Couldn't tell", g.evidence, g.note]);
     if (d && !failed("dns")) {
-      if (d.email.none) out.push(fact("email", null, "No email on this domain", d.email.evidence));
-      else if (d.email.status === "found") out.push(fact("email", "keep", d.email.value, d.email.evidence, d.email.note));
-      else out.push(fact("email", null, "Couldn't tell", d.email.evidence, d.email.note));
+      if (d.email.none) out.push(["email", null, "No email on this domain", d.email.evidence]);
+      else if (d.email.status === "found") out.push(["email", "keep", d.email.value, d.email.evidence, d.email.note]);
+      else out.push(["email", null, "Couldn't tell", d.email.evidence, d.email.note]);
     }
   }
+  return out;
+}
+
+function facts(r, sel) {
+  const out = factData(r, sel).map((f) => fact(...f));
   const notes = [...((state.site && state.site.notes) || []), ...((state.repo && state.repo.notes) || [])];
   if (notes.length) out.push(`<li class="fact fact-note">${notes.map((n) => `<p>${rich(n)}</p>`).join("")}</li>`);
   return out;
@@ -587,19 +601,19 @@ function renderQuestions() {
   // A site builder's answer doesn't depend on databases or sign-in, so those questions are skipped for it.
   const builder = (known("framework") || {}).maps_to === "platform";
   const asked = QUESTIONS.filter(({ dim }) => !known(dim) && !(builder && dim !== "host"));
-  const main = asked.filter((q) => !q.more);
-  const more = asked.filter((q) => q.more);
   const box = $("#r-q");
   box.innerHTML = "";
   if (!asked.length) return;
   const offerRepo = state.host && !state.repo && !builder;
-  box.innerHTML = `<h2 class="r-h">Not sure about</h2><p class="muted small">These change the answer. Pick one if you know it.</p><div class="qs"></div>${
-    more.length ? `<button type="button" class="linkbtn more-btn" aria-expanded="false" aria-controls="qs-more">More questions</button><div class="qs" id="qs-more" hidden></div>` : ""
-  }${
-    offerRepo ? `<div class="repo-add"><label for="repo-inline">Have the code on GitHub? Add the repo to fill these in.</label>
+  box.innerHTML = `<section id="sec-ask" class="sec ask land-mountain-valley" aria-labelledby="h-ask"><div class="ask-win">
+    <div class="ask-head"><h2 id="h-ask">What we need from you</h2><span class="ask-n" aria-live="polite"></span></div>
+    <p class="ask-sub">We couldn't work ${asked.length === 1 ? "this" : "these"} out on our own. Each answer updates your scorecard.</p>
+    <ol class="qs"></ol>
+    <p class="ask-now"><span></span> <b></b><span class="ask-more"></span> <a href="#sec-score">See the scorecard</a></p>
+    ${offerRepo ? `<div class="repo-add"><label for="repo-inline">Is your code on GitHub? Add the repo and we'll look for the answers there.</label>
       <form id="repo-inline-form" autocomplete="off" novalidate><input id="repo-inline" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="github.com/owner/repo"><button type="submit" class="btn">Add repo</button></form>
-      <p class="msg" id="repo-inline-msg" role="status" aria-live="polite"></p></div>` : ""
-  }`;
+      <p class="msg" id="repo-inline-msg" role="status" aria-live="polite"></p></div>` : ""}
+  </div></section>`;
   if (offerRepo) {
     const f = $("#repo-inline-form");
     f.addEventListener("submit", async (e) => {
@@ -625,30 +639,40 @@ function renderQuestions() {
       }
     });
   }
-  const add = (container, { dim, q }) => {
+  const list = box.querySelector(".qs");
+  asked.forEach(({ dim, q, more }, i) => {
     const labelId = `q-${dim}`;
-    const row = document.createElement("div");
+    const row = document.createElement("li");
     row.className = "q";
+    row.dataset.dim = dim;
     const hint = dim === "host" && state.site && state.site.hosting && state.site.hosting.proxied
-      ? `<span class="q-hint">Cloudflare sits in front of your site, but that doesn't show where the code runs.</span>` : "";
-    row.innerHTML = `<span class="q-text"><span id="${labelId}">${escapeHtml(q)}</span>${hint}</span>`;
-    const dim0 = rules.dimensions.find((d) => d.id === dim);
-    const options = [{ id: "unsure", label: "Not sure" }, ...dim0.options.map((o) => ({ id: o.id, label: o.label }))];
-    row.append(dropdown({ labelId, options, value: state.answers[dim] || "unsure", onChange: (v) => { state.answers[dim] = v; renderReport(); } }));
-    container.append(row);
-  };
-  const [qs, qsMore] = box.querySelectorAll(".qs");
-  main.forEach((q) => add(qs, q));
-  more.forEach((q) => add(qsMore, q));
-  if (!main.length && qsMore) { qsMore.hidden = false; box.querySelector(".more-btn").remove(); }
-  const mb = box.querySelector(".more-btn");
-  if (mb)
-    mb.addEventListener("click", () => {
-      const open = mb.getAttribute("aria-expanded") !== "true";
-      mb.setAttribute("aria-expanded", String(open));
-      qsMore.hidden = !open;
-      mb.textContent = open ? "Fewer questions" : "More questions";
-    });
+      ? `<span class="q-hint">Cloudflare sits in front of your site, so we can't see past it.</span>` : "";
+    row.innerHTML = `<span class="mark" aria-hidden="true">${i + 1}</span><span class="q-text"><span><span id="${labelId}">${escapeHtml(q)}</span>${more ? ` <span class="q-opt">Optional</span>` : ""}</span>${hint}</span>`;
+    const options = [...rules.dimensions.find((d) => d.id === dim).options.map((o) => ({ id: o.id, label: o.label })), { id: "unsure", label: "Not sure" }];
+    row.append(dropdown({ labelId, options, value: state.answers[dim] ?? null, onChange: (v) => { state.answers[dim] = v; renderReport(); } }));
+    list.append(row);
+  });
+}
+
+// Tick off answered questions and show what the answers did to the result.
+function paintQuestions() {
+  const rows = [...document.querySelectorAll("#sec-ask .q")];
+  if (!rows.length) return;
+  let done = 0;
+  rows.forEach((row, i) => {
+    const on = !!state.answers[row.dataset.dim];
+    if (on) done++;
+    row.classList.toggle("done", on);
+    row.querySelector(".mark").innerHTML = on ? TICK : String(i + 1);
+  });
+  $("#sec-ask .ask-n").innerHTML = done === rows.length ? "All done" : `${done} of ${rows.length}<span class="long"> answered</span>`;
+  $("#sec-ask .ask-n").classList.toggle("all", done === rows.length);
+  const { ans, est } = latest;
+  const now = $("#sec-ask .ask-now b");
+  now.className = ans.tone;
+  now.textContent = ans.word;
+  $("#sec-ask .ask-now span").textContent = done ? "Your scorecard now says" : "So far your scorecard says";
+  $("#sec-ask .ask-more").textContent = `, ${est.time.charAt(0).toLowerCase() + est.time.slice(1)}, ${est.difficulty.toLowerCase()}`;
 }
 
 function renderBottom(r, sel, ans) {
@@ -667,26 +691,25 @@ function renderBottom(r, sel, ans) {
     const time = stepTime(s);
     return `<li class="step">
       <div class="step-head">
-        <label class="n-check"><input type="checkbox" id="done-${i}" aria-label="Done: ${escapeHtml(plain(s.title))}"><span aria-hidden="true">${i + 1}</span></label>
-        <button type="button" class="step-btn" aria-expanded="false" aria-controls="step-${i}"><span class="t">${rich(s.title)}${time ? `<span class="st">${escapeHtml(time)}</span>` : ""}</span>${CHEV}</button>
+        <label class="n-check"><input type="checkbox" id="done-${i}" aria-label="Done: ${escapeHtml(plain(s.title))}"><span aria-hidden="true">${stepTile(plain(s.title))}</span></label>
+        <button type="button" class="step-btn" aria-expanded="false" aria-controls="step-${i}"><span class="t"><span class="t-name">${rich(s.title)}</span>${time ? `<span class="st">${escapeHtml(time)}</span>` : ""}</span>${CHEV}</button>
       </div>
       <div class="step-body" id="step-${i}" hidden>
         ${s.detail ? `<p>${gloss(rich(s.detail))}</p>` : ""}
         ${s.cmd ? `<div class="cmd"><pre><code>${escapeHtml(s.cmd)}</code></pre><button type="button" class="pill copy-cmd" data-cmd="${escapeHtml(s.cmd)}" aria-label="Copy the command">${COPY}Copy</button></div>` : ""}
         ${s.docs && s.docs.length ? `<div class="docs">${docLinks(s.docs)}</div>` : ""}
-        ${time ? `<p class="step-time">${escapeHtml(time)}</p>` : ""}
       </div>
     </li>`;
   };
   const regHint = !sel.registrar && state.host && !r.alreadyOnCloudflare && steps.length
     ? `<p class="muted small">We couldn't tell where your domain is registered, so the plan doesn't include the domain steps yet.</p>` : "";
   // Group the steps into stages, shown as a short timeline.
-  const STAGES = [["ready", "Get ready"], ["code", "Change the code"], ["test", "Test it online"], ["live", "Switch your domain"]];
-  const groups = STAGES.map(([id, name]) => ({ id, name, items: steps.map((s, i) => [s, i]).filter(([s]) => (s.stage || "code") === id) })).filter((g) => g.items.length);
+  const STAGES = [["ready", "Get ready", "Prepare"], ["code", "Change the code", "Code"], ["test", "Test it online", "Test"], ["live", "Switch your domain", "Domain"]];
+  const groups = STAGES.map(([id, name, short]) => ({ id, name, short, items: steps.map((s, i) => [s, i]).filter(([s]) => (s.stage || "code") === id) })).filter((g) => g.items.length);
   const plan = steps.length
-    ? `<section id="sec-plan" class="sec" aria-labelledby="h-plan"><h2 class="r-h" id="h-plan">Your plan</h2>
-       <div class="prog"><div class="prog-bar"><span style="width:0%"></span></div><span class="prog-t" aria-live="polite">0 of ${steps.length} done</span></div>
-       <ol class="stages" aria-hidden="true">${groups.map((g) => `<li><a href="#stage-${g.id}"><b>${g.items.length}</b> ${escapeHtml(g.name)}</a></li>`).join("")}</ol>
+    ? `<section id="sec-plan" class="sec" aria-labelledby="h-plan"><div class="plan-head"><h2 class="r-h" id="h-plan">Your plan</h2><span class="prog-t" aria-live="polite"></span></div>
+       <nav class="track" aria-label="Plan stages" style="--cols:${groups.map((g) => `minmax(max-content, ${g.items.length}fr)`).join(" ")}">${groups.map((g) => `<a href="#stage-${g.id}" data-stage="${g.id}"><span class="pips" aria-hidden="true">${g.items.map(([, i]) => `<i data-pip="${i}"></i>`).join("")}</span><span class="track-n"><span class="long">${escapeHtml(g.name)}</span><span class="short">${escapeHtml(g.short)}</span></span><span class="track-c"></span></a>`).join("")}</nav>
+       <p class="muted small plan-tip">Press a step's icon to mark it done.</p>
        ${groups.map((g) => `<h3 class="stage-h" id="stage-${g.id}">${escapeHtml(g.name)}</h3><ol class="checklist">${g.items.map(([s, i]) => stepHtml(s, i)).join("")}</ol>`).join("")}
        ${regHint}</section>`
     : r.rows.length
@@ -708,14 +731,23 @@ function renderBottom(r, sel, ans) {
       document.getElementById(btn.getAttribute("aria-controls")).hidden = !open;
     })
   );
+  // One mark per step. The first stage with something left to do is the current one.
   const prog = () => {
     const all = box.querySelectorAll(".step input");
-    const done = box.querySelectorAll(".step input:checked").length;
-    const bar = box.querySelector(".prog-bar span");
-    if (bar) bar.style.width = `${all.length ? (done / all.length) * 100 : 0}%`;
-    const t = box.querySelector(".prog-t");
-    if (t) t.textContent = `${done} of ${all.length} done`;
+    if (!all.length) return;
+    all.forEach((cb) => box.querySelector(`[data-pip="${cb.id.slice(5)}"]`).classList.toggle("on", cb.checked));
+    box.querySelector(".prog-t").textContent = `${box.querySelectorAll(".step input:checked").length} of ${all.length} done`;
+    let current = false;
+    box.querySelectorAll(".track a").forEach((a) => {
+      const total = a.querySelectorAll("i").length;
+      const done = a.querySelectorAll("i.on").length;
+      a.querySelector(".track-c").textContent = done === total ? "Done" : done ? `${done} of ${total}` : `${total} ${total === 1 ? "step" : "steps"}`;
+      a.classList.toggle("done", done === total);
+      a.classList.toggle("now", !current && done < total);
+      if (done < total) current = true;
+    });
   };
+  prog();
   box.querySelectorAll(".step input").forEach((cb) => cb.addEventListener("change", () => { cb.closest(".step").classList.toggle("done", cb.checked); prog(); }));
   box.querySelectorAll(".copy-cmd").forEach((b) =>
     b.addEventListener("click", () =>
@@ -749,9 +781,9 @@ function listHtml(r, sel) {
       const from = row.choice === "found in package.json" ? row.part : row.choice;
       const has = row.notes || row.docs.length;
       return `<li class="flow-row ${row.label}">
-        <div class="flow-from"><span class="k">${escapeHtml(row.dimensionLabel)}</span><span class="v">${logoImg(rowLogo(row, sel))}<span>${rich(from)}</span></span></div>
+        <div class="flow-from"><span class="k">${escapeHtml(row.dimensionLabel)}</span><span class="v">${logoTile(rowLogo(row, sel), from)}<span>${rich(from)}</span></span></div>
         <div class="flow-link" aria-hidden="true"><svg viewBox="0 0 24 12"><path d="M1 6h19M15 1.5 20.5 6 15 10.5"/></svg></div>
-        <div class="flow-to"><span class="k">${row.label === "keep" ? "Stays where it is" : "On Cloudflare"}</span><span class="v">${logoImg(targetLogo(row, sel))}<span>${gloss(rich(row.target))}</span></span></div>
+        <div class="flow-to"><span class="k">${row.label === "keep" ? "Stays where it is" : "On Cloudflare"}</span><span class="v">${logoTile(targetLogo(row, sel), from)}<span>${gloss(rich(row.target))}</span></span></div>
         <span class="sr-only">${LABEL_TEXT[row.label] || ""}.</span>
         <div class="flow-foot">${row.effort && SIZE[row.effort] && row.label === "warn" ? `<span class="effort">${cap(SIZE[row.effort])} job</span>` : `<span class="flow-ok">${row.label === "ok" ? "Moves as is" : row.label === "keep" ? "No move needed" : ""}</span>`}${has ? `<button type="button" class="linkbtn flow-more" aria-expanded="false" aria-controls="flow-${i}">How</button>` : ""}</div>
         ${has ? `<div class="flow-body" id="flow-${i}" hidden><p>${gloss(rich(row.notes))}</p>${row.docs.length ? `<div class="docs">${docLinks(row.docs)}</div>` : ""}</div>` : ""}
@@ -760,22 +792,47 @@ function listHtml(r, sel) {
     .join("")}</ol>`;
 }
 
+// The tile on each plan step: a company's logo when the step names one, otherwise an icon for the kind of work.
+const STEP_LOGOS = [["clerk", /\bClerk\b/], ["supabase", /Supabase/], ["godaddy", /GoDaddy/], ["namecheap", /Namecheap/], ["squarespace", /Squarespace/], ["netlify", /^Netlify/], ["vercel", /Vercel/], ["nodejs", /Express/], ["cloudflare", /Cloudflare/]];
+const STEP_ICONS = [
+  [/keep your current host/i, '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>'],
+  [/watch it|wait for|ttl|scheduled|timers/i, '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],
+  [/secret|password|DNSSEC/i, '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/>'],
+  [/email/i, '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>'],
+  [/on your computer/i, '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+  [/put it online/i, '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'],
+  [/try everything|compatibility/i, '<path d="m4 6 1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6.5h8M12 13.5h8M12 19.5h8"/>'],
+  [/config|preset/i, '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],
+  [/database|hyperdrive|sqlite/i, '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
+  [/files|bucket/i, '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'],
+  [/domain|dns|workers\.dev/i, '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/>'],
+  [/^add |modules/i, '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>'],
+  [/./, '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>'],
+];
+function stepTile(title) {
+  const logo = STEP_LOGOS.find(([, re]) => re.test(title));
+  if (logo) return `<img src="/img/logos/${logo[0]}.svg" alt="">`;
+  return `<svg viewBox="0 0 24 24">${STEP_ICONS.find(([re]) => re.test(title))[1]}</svg>`;
+}
+
 let tIndex = [];
 function mapHtml(r, sel) {
   const targets = [];
   tIndex = r.rows.map((row) => {
     const logo = targetLogo(row, sel);
     let i = targets.findIndex((t) => t.target === row.target && t.logo === logo);
-    if (i < 0) { targets.push({ target: row.target, label: row.label, logo }); i = targets.length - 1; }
+    if (i < 0) { targets.push({ target: row.target, label: row.label, logo, from: row.choice === "found in package.json" ? row.part : row.choice }); i = targets.length - 1; }
     return i;
   });
-  return `<div class="map">
+  // One target per part: put each pair on the same row, so the lines between them are level.
+  const paired = targets.length === r.rows.length;
+  return `<div class="map${paired ? " paired" : ""}" style="--rows:${r.rows.length}">
       <svg class="wires" aria-hidden="true"></svg>
       <ul class="map-col left" aria-label="Your app">${r.rows
-        .map((row) => `<li class="node"><div class="k">${dot(row.label)}${escapeHtml(row.dimensionLabel)}</div><div class="val">${logoImg(rowLogo(row, sel))}<span>${rich(row.choice === "found in package.json" ? row.part : row.choice)}</span></div>${row.effort && SIZE[row.effort] ? `<div class="eff">${SIZE[row.effort]} job</div>` : ""}</li>`)
+        .map((row) => `<li class="node"><div class="k">${dot(row.label)}${escapeHtml(row.dimensionLabel)}</div><div class="val">${logoTile(rowLogo(row, sel), row.choice === "found in package.json" ? row.part : row.choice)}<span>${rich(row.choice === "found in package.json" ? row.part : row.choice)}</span></div>${row.effort && SIZE[row.effort] ? `<div class="eff">${SIZE[row.effort]} job</div>` : ""}</li>`)
         .join("")}</ul>
       <ul class="map-col right" aria-label="After the move">${targets
-        .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}<span class="sr-only">. ${LABEL_TEXT[t.label]}.</span></div><div class="val">${logoImg(t.logo)}<span>${gloss(rich(t.target))}</span></div></li>`)
+        .map((t) => `<li class="node"><div class="k">${t.label === "keep" ? "stays where it is" : "on Cloudflare"}<span class="sr-only">. ${LABEL_TEXT[t.label]}.</span></div><div class="val">${logoTile(t.logo, t.from)}<span>${gloss(rich(t.target))}</span></div></li>`)
         .join("")}</ul>
     </div>`;
 }
@@ -819,10 +876,104 @@ function drawMap(r) {
   requestAnimationFrame(() => { draw(!drawnOnce); drawnOnce = true; });
 }
 
+// ---------- the live check in the hero ----------
+
+let latest = null;
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+// Open the panel with every step waiting.
+function liveStart(name, steps) {
+  const live = $("#live");
+  $(".hero").classList.add("busy");
+  $("#report-frame").hidden = true;
+  live.hidden = false;
+  live.style.height = "";
+  live.innerHTML = `<div class="scan"><div class="live-head"><h2>Checking ${escapeHtml(name)}</h2><span class="scan-n">0 of ${steps.length}</span></div>
+    <ol class="scan-list">${steps.map((t, i) => `<li><span class="mark" aria-hidden="true">${i + 1}</span><span class="scan-t">${escapeHtml(t)}</span><span class="scan-v"></span></li>`).join("")}</ol></div>`;
+  $("#live-say").textContent = `Checking ${name}.`;
+  keepInView(live);
+}
+
+// Run one step: light it up, wait for its real result, then show it. The short minimum keeps the list readable.
+async function liveStep(id, i, work) {
+  const li = document.querySelectorAll("#live .scan-list li")[i];
+  li.classList.add("on");
+  $(".mark", li).innerHTML = '<i class="px"></i>';
+  const [out] = await Promise.all([work(), sleep(reducedMotion() ? 0 : 380)]);
+  if (id !== runSeq) return false;
+  li.classList.remove("on");
+  li.classList.add(out.miss ? "miss" : "done");
+  $(".mark", li).innerHTML = out.miss ? "–" : TICK;
+  $(".scan-v", li).innerHTML = `${logoImg(logoId(out.text))}<span>${escapeHtml(out.text)}</span>`;
+  const n = document.querySelectorAll("#live .scan-list li").length;
+  $("#live .scan-n").textContent = `${i + 1} of ${n}`;
+  return true;
+}
+
+function liveStop() {
+  $("#live").hidden = true;
+  $("#live").innerHTML = "";
+  $("#live-say").textContent = "";
+  $(".hero").classList.remove("busy");
+}
+
+// Swap the finished list for the quick scorecard, letting the panel grow or shrink to fit.
+async function liveFinish(id) {
+  const live = $("#live");
+  const still = reducedMotion();
+  if (!still) {
+    await sleep(350);
+    if (id !== runSeq) return;
+    $(".scan", live).classList.add("out");
+    await sleep(220);
+    if (id !== runSeq) return;
+  }
+  const from = live.offsetHeight;
+  live.innerHTML = quickHtml();
+  if (!still) {
+    const to = live.offsetHeight;
+    live.style.height = `${from}px`;
+    $(".quick", live).classList.add("in");
+    live.offsetHeight; // start the height change from the old size
+    live.style.height = `${to}px`;
+    await sleep(380);
+    if (id !== runSeq) return;
+    live.style.height = "";
+  }
+  const { ans, est } = latest;
+  $("#live-say").textContent = `${ans.word}. ${ans.sentence} Time: ${est.time}. Difficulty: ${est.difficulty}.`;
+  keepInView(live);
+}
+
+// Scroll just enough to show the panel, but never push the input off the top.
+function keepInView(el) {
+  const over = el.getBoundingClientRect().bottom + 16 - innerHeight;
+  if (over <= 0) return;
+  const room = $("#check-form").getBoundingClientRect().top - 12;
+  if (room > 0) scrollBy({ top: Math.min(over, room), behavior: reducedMotion() ? "auto" : "smooth" });
+}
+
+function quickHtml() {
+  const { r, sel, ans, est } = latest;
+  const name = state.host || (state.repo ? `${state.repo.repo.owner}/${state.repo.repo.repo}` : "your app");
+  const rows = factData(r, sel).filter(([, label]) => label);
+  const open = unanswered().length;
+  const pill = ([key, label, value]) => (key === "dns" && /already on cloudflare/i.test(value) ? "Already there" : label === "keep" ? "Stays" : LABEL_TEXT[label]);
+  return `<div class="quick">
+    <div class="live-head"><h2>Quick scorecard for ${escapeHtml(name)}</h2></div>
+    ${scoreTiles(r, ans, est)}
+    <p class="quick-say">${escapeHtml(ans.sentence)}</p>
+    ${rows.length ? `<ul class="quick-list">${rows.map((f) => `<li>${logoTile(logoId(f[2]), f[2])}<span class="quick-v"><b>${escapeHtml(f[2])}</b><small>${escapeHtml(f[0] === "dns" ? "DNS" : f[0] === "registrar" ? "Domain" : cap(FACT_NAMES[f[0]] || f[0]))}</small></span><span class="tag ${f[1]}">${pill(f)}</span></li>`).join("")}</ul>` : ""}
+    <div class="quick-foot"><p>${open ? `${open === 1 ? "One question" : `${open} questions`} in the full report could change this.` : "The full report has every step of the plan."}</p>
+      <button type="button" class="btn primary" id="see-full">See the full report${CHEV}</button></div>
+  </div>`;
+}
+
 function showReport() {
   $("#report-frame").hidden = false;
   const a = $("#answer");
-  a.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  $("#report-frame .window").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
   a.focus({ preventScroll: true });
 }
 
@@ -843,25 +994,45 @@ async function runCheck(input) {
   const id = ++runSeq;
   const shown = domain.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
   status.className = "status";
-  status.textContent = `Checking ${shown}…`;
+  status.textContent = "";
   btn.disabled = true;
   const get = (part) =>
     fetch(`/api/check?part=${part}&domain=${encodeURIComponent(domain)}`)
       .then((res) => res.json().catch(() => ({ error: { code: "error", message: "That check didn't answer properly." } })))
       .catch(() => ({ error: { code: "network", message: "Couldn't reach fitcheck. Check your connection and try again." } }));
-  const [site, dns, registrar] = await Promise.all([get("site"), get("dns"), get("registrar")]);
+  const jobs = { site: get("site"), dns: get("dns"), registrar: get("registrar") };
+  const all = Promise.all([jobs.site, jobs.dns, jobs.registrar]);
+  const isFatal = (x) => x.error && FATAL.includes(x.error.code);
+
+  // Each row shows one real result as soon as its check is back. A fatal error ends the list early.
+  let stopped = false;
+  const read = (part, pick) => async () => {
+    const x = await jobs[part];
+    if (isFatal(x)) stopped = true;
+    return x.error ? { text: "Couldn't check", miss: true } : pick(x);
+  };
+  const value = (f) => (f && (f.status === "found" || f.status === "seen") ? { text: f.value } : { text: "Couldn't tell", miss: true });
+  const steps = [
+    ["Read the DNS records", read("dns", (x) => value(x.dns))],
+    ["Find where it's hosted", read("site", (x) => (x.hosting && x.hosting.status !== "found" && x.hosting.proxied ? { text: "Behind Cloudflare" } : value(x.hosting)))],
+    ["See what it's built with", read("site", (x) => value(x.framework))],
+    ["Check the email setup", read("dns", (x) => (x.email && x.email.none ? { text: "No email" } : value(x.email)))],
+    ["Look up the domain", read("registrar", (x) => value(x.registrar))],
+  ];
+  liveStart(shown, [...steps.map((x) => x[0]), "Score the move"]);
+  for (let i = 0; i < steps.length && !stopped; i++) if (!(await liveStep(id, i, steps[i][1]))) return;
+  const [site, dns, registrar] = await all;
   if (id !== runSeq) return;
-  btn.disabled = false;
 
   const fatal = [site, dns, registrar].map((x) => x.error).find((e) => e && FATAL.includes(e.code));
   const allFailed = [site, dns, registrar].every((x) => x.error);
   if (fatal || allFailed) {
+    btn.disabled = false;
+    liveStop();
     status.className = "status err";
     status.textContent = (fatal || site.error).message;
-    $("#report-frame").hidden = true;
     return;
   }
-  status.textContent = "";
   state.host = site.host || dns.host || registrar.host;
   state.site = site.error ? null : site;
   state.dns = dns.error ? null : dns;
@@ -870,8 +1041,21 @@ async function runCheck(input) {
   for (const [part, x] of [["site", site], ["dns", dns], ["registrar", registrar]]) if (x.error) state.failed[part] = x.error.message;
   state.answers = {};
   state.repo = null; // a new domain starts a new report; the repo can be added again below
-  renderReport({ fresh: true });
-  showReport();
+  await scoreAndShow(id, steps.length);
+  if (id === runSeq) btn.disabled = false;
+}
+
+// Last row: run the rules, then show the quick card. The full report is ready underneath.
+async function scoreAndShow(id, i) {
+  const ok = await liveStep(id, i, async () => {
+    renderReport({ fresh: true });
+    const n = latest.r.rows.length;
+    return n ? { text: `${n} ${n === 1 ? "part" : "parts"} scored` } : { text: "Needs your answers", miss: true };
+  });
+  if (!ok) return;
+  $("#report-frame").hidden = false;
+  if (wide.matches) renderReport(); // the diagram's lines need a visible page to measure
+  await liveFinish(id);
 }
 
 const MODES = {
@@ -894,31 +1078,60 @@ function setupDomainCheck() {
   );
   $("#check-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    $("#domain").blur(); // puts the phone keyboard away so the check is visible
     if (mode === "site") return runCheck($("#domain").value);
-    const status = $("#status");
-    const btn = $("#run-btn");
-    const id = ++runSeq;
-    status.className = "status";
-    status.textContent = "Reading the repo…";
-    btn.disabled = true;
-    try {
-      const m = await scanRepo($("#domain").value, { fresh: true });
-      if (id !== runSeq) return;
-      status.textContent = m.kind === "err" ? m.text : "";
-      status.className = "status " + (m.kind === "err" ? "err" : "");
-      showReport();
-    } catch (err) {
-      if (id !== runSeq) return;
-      status.className = "status err";
-      status.textContent = err.message;
-    } finally {
-      btn.disabled = false;
-    }
+    return runRepo($("#domain").value);
   });
+  $("#live").addEventListener("click", (e) => { if (e.target.closest("#see-full")) showReport(); });
+}
+
+async function runRepo(input) {
+  const status = $("#status");
+  const btn = $("#run-btn");
+  status.className = "status";
+  status.textContent = "";
+  const repo = input.trim();
+  if (!repo) {
+    status.className = "status err";
+    status.textContent = "Paste a GitHub repo address, like github.com/owner/repo.";
+    return;
+  }
+  const id = ++runSeq;
+  btn.disabled = true;
+  try {
+    const job = fetchRepo(repo);
+    job.catch(() => {}); // handled by the first step below
+    const pick = (dim) => async () => {
+      const v = (await job).selection[dim];
+      return v && v !== "none" ? { text: optionLabel(dim, v).replace(/\s*\([^)]*\)/g, "") } : { text: "Nothing found", miss: true };
+    };
+    const steps = [
+      ["Open the repo", async () => ({ text: (await job).repo.branch ? `${(await job).repo.branch} branch` : "Opened" })],
+      ["See what it's built with", pick("framework")],
+      ["Find where it's hosted", pick("host")],
+      ["Look for a database", pick("database")],
+      ["Check how people sign in", pick("auth")],
+    ];
+    liveStart(repo.replace(/^https?:\/\//i, "").replace(/^(www\.)?github\.com\//i, ""), [...steps.map((x) => x[0]), "Score the move"]);
+    for (let i = 0; i < steps.length; i++) if (!(await liveStep(id, i, steps[i][1]))) return;
+    useRepo(await job, { fresh: true, render: false });
+    await scoreAndShow(id, steps.length);
+  } catch (err) {
+    if (id !== runSeq) return;
+    liveStop();
+    status.className = "status err";
+    status.textContent = err.message;
+  } finally {
+    if (id === runSeq) btn.disabled = false;
+  }
 }
 
 // One repo scan for every place that asks for one. Returns a message to show, or throws one.
-async function scanRepo(repo, { fresh = false } = {}) {
+async function scanRepo(repo) {
+  return useRepo(await fetchRepo(repo));
+}
+
+async function fetchRepo(repo) {
   repo = repo.trim();
   if (!repo) throw new Error("Paste a GitHub repo address, like github.com/owner/repo.");
   let res, data;
@@ -929,9 +1142,13 @@ async function scanRepo(repo, { fresh = false } = {}) {
     throw new Error("Couldn't reach fitcheck. Check your connection and try again.");
   }
   if (!res.ok || !data || data.error) throw new Error((data && data.error && data.error.message) || "Couldn't read that repo. Try again in a minute.");
+  return data;
+}
+
+function useRepo(data, { fresh = false, render = true } = {}) {
   if (fresh) Object.assign(state, { host: null, site: null, dns: null, registrar: null, failed: {}, answers: {} });
   state.repo = data;
-  renderReport({ fresh: true });
+  if (render) renderReport({ fresh: true });
   const name = `${data.repo.owner}/${data.repo.repo}`;
   return data.unknown
     ? { text: `Read ${name}, but couldn't tell what it's built with. The report asks you.`, kind: "err" }
