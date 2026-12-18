@@ -27,7 +27,11 @@
   // https://developers.cloudflare.com/d1/
   "d1_databases": [{ "binding": "DB", "database_name": "runfitcheck-stats", "database_id": "3512bc07-cfbe-46ed-bad7-b5d076dd98db", "migrations_dir": "migrations" }],
   // 10 scans per minute per IP. https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
-  "ratelimits": [{ "name": "SCAN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "ratelimits": [
+    { "name": "SCAN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // Domain check: 3 calls per check (site, dns, registrar), so about 10 checks a minute per IP.
+    { "name": "CHECK_LIMITER", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ],
   "observability": { "enabled": true },
   // Secret (optional but recommended): GITHUB_TOKEN, a fine-grained token with read-only access to public repos.
   // Set with: npx wrangler secret put GITHUB_TOKEN

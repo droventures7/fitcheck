@@ -80,9 +80,12 @@ export function evaluate(rules, sel, opts = {}) {
 
   blockers.sort((a, b) => EFFORT_RANK[b.effort] - EFFORT_RANK[a.effort]);
 
+  // Context from a domain check: { dnsProvider, dnsCloudflare, email, notes: [string] }. All optional.
+  const ctx = opts.context || {};
   const notes = (rules.combos || [])
     .filter((c) => matchesWhen(c.when, sel))
-    .map((c) => ({ id: c.id, note: c.note, docs: docList(rules, c.docs) }));
+    .map((c) => ({ id: c.id, note: c.note, docs: docList(rules, c.docs) }))
+    .concat((ctx.notes || []).map((n, i) => ({ id: "outside-" + i, note: n, docs: [] })));
 
   // Verdict: rules only.
   let verdictId = "now";
@@ -101,6 +104,8 @@ export function evaluate(rules, sel, opts = {}) {
   if (counts.keep) parts.push(`${counts.keep} ${counts.keep === 1 ? "stays" : "stay"} where ${counts.keep === 1 ? "it is" : "they are"}`);
   const joined = parts.length <= 2 ? parts.join(" and ") : parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
   const summary = joined ? joined.charAt(0).toUpperCase() + joined.slice(1) + "." : "";
+  // One overall size for the move: the largest job, or small when nothing needs changes.
+  const effort = verdictId === "unknown" ? "unknown" : verdictId === "now" ? "small" : biggest && biggest !== "unknown" ? biggest : "medium";
 
   // Go-live checklist, in order.
   const p = rules.plan;
@@ -124,7 +129,12 @@ export function evaluate(rules, sel, opts = {}) {
   afterSteps.forEach((s) => steps.push(s));
 
   const reg = sel.registrar ? findOption(rules, "registrar", sel.registrar) : null;
-  const dnsSteps = reg ? (reg.dns || []).map((s) => withDocs(rules, s)) : [];
+  let dnsSteps = reg ? (reg.dns || []).map((s) => withDocs(rules, s)) : [];
+  const usesCloudflareRegistrar = reg && (reg.id === "cloudflare" || reg.id === "none");
+  if (ctx.dnsCloudflare && !usesCloudflareRegistrar && p.dns_on_cloudflare) dnsSteps = [withDocs(rules, p.dns_on_cloudflare)];
+  if (ctx.email && !ctx.dnsCloudflare && reg && !usesCloudflareRegistrar && p.email_records) {
+    dnsSteps.unshift(withDocs(rules, { ...p.email_records, detail: p.email_records.detail.replace("{email}", ctx.email) }));
+  }
   dnsSteps.forEach((s) => steps.push({ ...s, phase: "domain" }));
   if (!reg || reg.id !== "none") push(p.custom_domain);
   p.finish.forEach(push);
@@ -138,6 +148,9 @@ export function evaluate(rules, sel, opts = {}) {
     registrar: reg ? reg.label : null,
     verdict,
     summary,
+    effort,
+    effortText: (rules.effort || {})[effort] || "",
+    context: ctx,
     counts,
     rows,
     blockers,
@@ -225,6 +238,7 @@ export function toMarkdown(rules, report, meta = {}) {
     ""
   );
   out.push(`## Verdict: ${report.verdict.name}`, "", [report.summary, report.verdict.id === "unknown" ? report.verdict.when : ""].filter(Boolean).join(" "), "");
+  out.push(`**Effort:** ${report.effort}${report.effortText ? ` (${report.effortText})` : ""}`, "");
   out.push(`| ${L.ok.emoji} ${L.ok.name} | ${L.warn.emoji} ${L.warn.name} | ${L.keep.emoji} ${L.keep.name} |`, "|---|---|---|", `| ${report.counts.ok} | ${report.counts.warn} | ${report.counts.keep} |`, "");
 
   out.push("## Your stack", "");
@@ -232,6 +246,9 @@ export function toMarkdown(rules, report, meta = {}) {
     const c = dim.id === "registrar" ? report.registrar : report.choices[dim.id];
     if (c) out.push(`- **${dim.label}:** ${c}`);
   }
+  const ctx = report.context || {};
+  if (ctx.dnsProvider) out.push(`- **DNS provider:** ${ctx.dnsProvider}`);
+  if (ctx.email) out.push(`- **Email:** ${ctx.email} (keep its MX and TXT records when you move DNS)`);
   out.push("");
 
   out.push("## Mapping", "", "| | Part of your app | On Cloudflare | What to know | Docs |", "|---|---|---|---|---|");

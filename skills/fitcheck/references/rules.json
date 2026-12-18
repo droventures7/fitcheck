@@ -610,6 +610,21 @@
           }
         },
         {
+          "id": "platform",
+          "label": "Site builder (no custom code)",
+          "row": {
+            "label": "warn",
+            "effort": "large",
+            "part": "Pages built in a site builder",
+            "target": "Rebuild as code on Workers static assets, or keep on the builder",
+            "notes": "Site builders run your pages on their own platform. Some can export static HTML (check yours), but forms, CMS content, stores and memberships stop working outside the builder. Keeping the site there and moving only DNS is a fine choice.",
+            "docs": [
+              "static-assets",
+              "full-setup"
+            ]
+          }
+        },
+        {
           "id": "other",
           "label": "Something else",
           "row": {
@@ -771,6 +786,35 @@
             "files": [
               "CNAME",
               ".nojekyll"
+            ]
+          }
+        },
+        {
+          "id": "site-builder",
+          "label": "Site builder (Webflow, Framer, Squarespace, Wix, Shopify)",
+          "row": {
+            "label": "keep",
+            "effort": "small",
+            "part": "Site builder hosting",
+            "target": "Stays on the builder",
+            "notes": "Your site is built on a platform, not custom code, so there's no app to deploy to Workers. You can keep it where it is and still move your domain's DNS to Cloudflare. Moving the site itself means rebuilding it (see Framework).",
+            "docs": [
+              "full-setup"
+            ]
+          }
+        },
+        {
+          "id": "aws",
+          "label": "AWS (CloudFront, Amplify, S3)",
+          "row": {
+            "label": "warn",
+            "effort": "unknown",
+            "part": "AWS hosting (CloudFront in front)",
+            "target": "Depends on what's behind CloudFront",
+            "notes": "CloudFront sits in front of many setups: static files in S3, Amplify, or servers on EC2/ECS. Static files map to Workers static assets; servers need a closer look. Run the /fitcheck skill in the repo.",
+            "docs": [
+              "static-assets",
+              "containers"
             ]
           }
         },
@@ -1873,7 +1917,24 @@
     "rollback_docs": [
       "rollbacks",
       "custom-domains"
-    ]
+    ],
+    "dns_on_cloudflare": {
+      "who": "you",
+      "title": "Your DNS is already on Cloudflare: skip the nameserver change",
+      "detail": "Cloudflare dashboard → your domain → DNS → Records: remove any A, AAAA or CNAME record for the hostname you'll use (for example a CNAME to Vercel), then add the custom domain. Leave MX and TXT records alone.",
+      "docs": [
+        "custom-domains"
+      ]
+    },
+    "email_records": {
+      "who": "you",
+      "title": "Write down your email records before touching DNS",
+      "detail": "Your email runs on {email}. Before switching nameservers, copy every MX record and the TXT records for SPF, DKIM and DMARC from your current DNS, then check they all appear in Cloudflare → DNS → Records. Missing ones mean email stops arriving.",
+      "docs": [
+        "full-setup",
+        "quick-scan"
+      ]
+    }
   },
   "signals": [
     {
@@ -1959,5 +2020,497 @@
         ]
       }
     }
-  ]
+  ],
+  "glossary": {
+    "Workers": "Cloudflare's serverless platform: your code runs on Cloudflare's network, close to your users.",
+    "static assets": "Files like HTML, CSS, JS and images that a Worker serves without running code.",
+    "Pages": "Cloudflare's older static-site product. New projects are pointed to Workers with static assets.",
+    "D1": "Cloudflare's SQLite database, built for Workers.",
+    "R2": "Cloudflare's file storage. It speaks the S3 API, so most S3 code works with a new endpoint.",
+    "KV": "A global key-value store for small, read-heavy data like settings or cached pages.",
+    "Hyperdrive": "Keeps fast, pooled connections from Workers to a Postgres or MySQL database you already have.",
+    "Queues": "A message queue for background work in Workers.",
+    "Cron Triggers": "Runs a Worker on a schedule.",
+    "Durable Objects": "Workers with their own storage, for things that need one source of truth (chat rooms, counters).",
+    "Workflows": "Multi-step background jobs that retry, sleep and resume.",
+    "Wrangler": "Cloudflare's command-line tool for building and deploying Workers.",
+    "Containers": "Run a Docker image on Cloudflare, controlled from a Worker."
+  },
+  "outside": {
+    "$comment": "Domain check (runfitcheck.dev): what can be seen from outside, using only public headers, HTML, DNS and RDAP. Patterns are case-insensitive regular expressions. `maps_to` is an option id in that dimension. First match wins, so order matters.",
+    "hosting": [
+      {
+        "name": "Vercel",
+        "maps_to": "vercel",
+        "headers": {
+          "x-vercel-id": "",
+          "server": "^vercel"
+        }
+      },
+      {
+        "name": "Netlify",
+        "maps_to": "netlify",
+        "headers": {
+          "x-nf-request-id": "",
+          "server": "^netlify"
+        }
+      },
+      {
+        "name": "GitHub Pages",
+        "maps_to": "github-pages",
+        "headers": {
+          "x-github-request-id": "",
+          "server": "^github\\.com$"
+        }
+      },
+      {
+        "name": "Fly.io",
+        "maps_to": "container",
+        "headers": {
+          "fly-request-id": "",
+          "server": "^fly/"
+        }
+      },
+      {
+        "name": "Render",
+        "maps_to": "container",
+        "headers": {
+          "rndr-id": "",
+          "x-render-origin-server": ""
+        }
+      },
+      {
+        "name": "Railway",
+        "maps_to": "container",
+        "headers": {
+          "x-railway-request-id": "",
+          "server": "railway"
+        }
+      },
+      {
+        "name": "Heroku",
+        "maps_to": "container",
+        "headers": {
+          "via": "vegur"
+        }
+      },
+      {
+        "name": "Webflow",
+        "maps_to": "site-builder",
+        "builder": true,
+        "html": [
+          "data-wf-site=",
+          "<meta[^>]+generator[^>]+webflow"
+        ]
+      },
+      {
+        "name": "Framer",
+        "maps_to": "site-builder",
+        "builder": true,
+        "headers": {
+          "server": "^framer"
+        },
+        "html": [
+          "<meta[^>]+generator[^>]+framer",
+          "framerusercontent\\.com"
+        ]
+      },
+      {
+        "name": "Squarespace",
+        "maps_to": "site-builder",
+        "builder": true,
+        "headers": {
+          "server": "squarespace"
+        },
+        "html": [
+          "static1\\.squarespace\\.com"
+        ]
+      },
+      {
+        "name": "Wix",
+        "maps_to": "site-builder",
+        "builder": true,
+        "headers": {
+          "x-wix-request-id": "",
+          "server": "pepyaka"
+        },
+        "html": [
+          "static\\.wixstatic\\.com"
+        ]
+      },
+      {
+        "name": "Shopify",
+        "maps_to": "site-builder",
+        "builder": true,
+        "headers": {
+          "x-shopid": "",
+          "powered-by": "shopify"
+        },
+        "html": [
+          "cdn\\.shopify\\.com"
+        ]
+      },
+      {
+        "name": "AWS CloudFront",
+        "maps_to": "aws",
+        "headers": {
+          "x-amz-cf-id": "",
+          "via": "cloudfront"
+        }
+      }
+    ],
+    "cloudflare_proxy": {
+      "headers": {
+        "cf-ray": "",
+        "server": "^cloudflare$"
+      },
+      "note": "Cloudflare is in front of this site. That's not the same as hosting: the app might run on Workers or Pages, or on another server behind Cloudflare. Pick where the code actually runs."
+    },
+    "framework": [
+      {
+        "name": "Next.js",
+        "maps_to": "nextjs",
+        "headers": {
+          "x-powered-by": "next\\.js",
+          "x-nextjs-cache": "",
+          "x-nextjs-prerender": ""
+        },
+        "html": [
+          "/_next/static/",
+          "__NEXT_DATA__"
+        ]
+      },
+      {
+        "name": "Nuxt",
+        "maps_to": "nuxt",
+        "html": [
+          "/_nuxt/",
+          "__NUXT__",
+          "<meta[^>]+generator[^>]+nuxt"
+        ]
+      },
+      {
+        "name": "SvelteKit",
+        "maps_to": "sveltekit",
+        "html": [
+          "__sveltekit",
+          "data-sveltekit",
+          "/_app/immutable/"
+        ]
+      },
+      {
+        "name": "Astro",
+        "maps_to": "astro-static",
+        "html": [
+          "<meta[^>]+generator[^>]+astro",
+          "<astro-island",
+          "/_astro/"
+        ],
+        "note": "From outside you can't tell whether server rendering is on. If it is, change this to Astro (server rendering)."
+      },
+      {
+        "name": "React Router / Remix",
+        "maps_to": "react-router",
+        "html": [
+          "__reactRouterContext",
+          "__remixContext"
+        ]
+      },
+      {
+        "name": "Vite single-page app",
+        "maps_to": "vite-spa",
+        "html": [
+          "<script type=\"module\" crossorigin src=\"/assets/index-[\\w-]+\\.js\""
+        ],
+        "note": "Looks like a Vite build (a single-page app). The UI library isn't visible from outside."
+      },
+      {
+        "name": "Gatsby",
+        "maps_to": "static",
+        "html": [
+          "<meta[^>]+generator[^>]+gatsby",
+          "id=\"___gatsby\""
+        ]
+      },
+      {
+        "name": "Docusaurus",
+        "maps_to": "static",
+        "html": [
+          "<meta[^>]+generator[^>]+docusaurus"
+        ]
+      },
+      {
+        "name": "Hugo",
+        "maps_to": "static",
+        "html": [
+          "<meta[^>]+generator[^>]+hugo"
+        ]
+      },
+      {
+        "name": "Jekyll",
+        "maps_to": "static",
+        "html": [
+          "<meta[^>]+generator[^>]+jekyll"
+        ]
+      },
+      {
+        "name": "Eleventy",
+        "maps_to": "static",
+        "html": [
+          "<meta[^>]+generator[^>]+eleventy"
+        ]
+      },
+      {
+        "name": "VitePress",
+        "maps_to": "static",
+        "html": [
+          "<meta[^>]+generator[^>]+vitepress"
+        ]
+      },
+      {
+        "name": "WordPress",
+        "maps_to": "other",
+        "headers": {
+          "x-powered-by": "wordpress|wp engine",
+          "link": "wp-json"
+        },
+        "html": [
+          "<meta[^>]+generator[^>]+wordpress",
+          "/wp-content/"
+        ],
+        "note": "WordPress is PHP, which doesn't run on Workers. You can put Cloudflare in front of it, but moving it means a different setup."
+      }
+    ],
+    "services": [
+      {
+        "name": "Supabase",
+        "dim": "database",
+        "maps_to": "supabase",
+        "html": [
+          "[a-z0-9]{20}\\.supabase\\.co"
+        ]
+      },
+      {
+        "name": "Firebase",
+        "dim": "database",
+        "maps_to": "firebase",
+        "html": [
+          "firebaseio\\.com",
+          "firestore\\.googleapis\\.com"
+        ]
+      },
+      {
+        "name": "Clerk",
+        "dim": "auth",
+        "maps_to": "clerk",
+        "html": [
+          "clerk\\.accounts\\.dev",
+          "@clerk/clerk-js",
+          "__clerk"
+        ]
+      },
+      {
+        "name": "Auth0",
+        "dim": "auth",
+        "maps_to": "firebase-auth",
+        "html": [
+          "[a-z0-9-]+\\.auth0\\.com",
+          "cdn\\.auth0\\.com"
+        ]
+      },
+      {
+        "name": "Supabase Storage",
+        "dim": "storage",
+        "maps_to": "supabase-storage",
+        "html": [
+          "\\.supabase\\.co/storage/v1/"
+        ]
+      },
+      {
+        "name": "Amazon S3",
+        "dim": "storage",
+        "maps_to": "s3",
+        "html": [
+          "\\.s3[.-][a-z0-9.-]*amazonaws\\.com",
+          "s3\\.amazonaws\\.com/"
+        ]
+      },
+      {
+        "name": "Vercel Blob",
+        "dim": "storage",
+        "maps_to": "vercel-blob",
+        "html": [
+          "\\.public\\.blob\\.vercel-storage\\.com"
+        ]
+      },
+      {
+        "name": "Cloudinary / UploadThing",
+        "dim": "storage",
+        "maps_to": "hosted-media",
+        "html": [
+          "res\\.cloudinary\\.com",
+          "utfs\\.io/f/",
+          "\\.ufs\\.sh/f/"
+        ]
+      },
+      {
+        "name": "Stripe",
+        "dim": null,
+        "html": [
+          "js\\.stripe\\.com"
+        ],
+        "note": "Stripe stays at Stripe. If you have Stripe webhooks, they need a route in your Worker."
+      },
+      {
+        "name": "Netlify Forms",
+        "dim": null,
+        "html": [
+          "<form[^>]+data-netlify=\"true\"",
+          "<form[^>]+netlify[ >]"
+        ],
+        "note": "Netlify Forms only work on Netlify. Off Netlify, the form needs its own handler (a Worker route)."
+      }
+    ],
+    "unseen": {
+      "database": "Can't see this from outside. Pick one, or choose Not sure.",
+      "auth": "Can't see this from outside. Pick one, or choose Not sure.",
+      "storage": "Can't see this from outside. Pick one, or choose Not sure.",
+      "jobs": "Background jobs are never visible from outside. Pick one, or choose Not sure."
+    },
+    "dns": [
+      {
+        "name": "Cloudflare",
+        "cloudflare": true,
+        "ns": "\\.ns\\.cloudflare\\.com$"
+      },
+      {
+        "name": "GoDaddy",
+        "ns": "domaincontrol\\.com$"
+      },
+      {
+        "name": "Namecheap",
+        "ns": "registrar-servers\\.com$"
+      },
+      {
+        "name": "Vercel",
+        "ns": "vercel-dns\\.com$"
+      },
+      {
+        "name": "NS1",
+        "ns": "nsone\\.net$"
+      },
+      {
+        "name": "Amazon Route 53",
+        "ns": "awsdns-"
+      },
+      {
+        "name": "Google Cloud DNS / Squarespace",
+        "ns": "googledomains\\.com$"
+      },
+      {
+        "name": "Wix",
+        "ns": "wixdns\\.net$"
+      },
+      {
+        "name": "DigitalOcean",
+        "ns": "digitalocean\\.com$"
+      },
+      {
+        "name": "DNSimple",
+        "ns": "dnsimple"
+      },
+      {
+        "name": "Porkbun",
+        "ns": "porkbun\\.com$"
+      },
+      {
+        "name": "Gandi",
+        "ns": "gandi\\.net$"
+      },
+      {
+        "name": "Hostinger",
+        "ns": "dns-parking\\.com$"
+      },
+      {
+        "name": "Azure DNS",
+        "ns": "azure-dns\\."
+      }
+    ],
+    "email": [
+      {
+        "name": "Google Workspace",
+        "mx": "(google|googlemail)\\.com$"
+      },
+      {
+        "name": "Microsoft 365",
+        "mx": "outlook\\.com$"
+      },
+      {
+        "name": "Zoho Mail",
+        "mx": "zoho\\."
+      },
+      {
+        "name": "Proton Mail",
+        "mx": "(protonmail\\.ch|proton\\.me)$"
+      },
+      {
+        "name": "Fastmail",
+        "mx": "messagingengine\\.com$"
+      },
+      {
+        "name": "iCloud Mail",
+        "mx": "icloud\\.com$"
+      },
+      {
+        "name": "Cloudflare Email Routing",
+        "mx": "mx\\.cloudflare\\.net$"
+      },
+      {
+        "name": "GoDaddy email",
+        "mx": "secureserver\\.net$"
+      },
+      {
+        "name": "Namecheap email",
+        "mx": "(privateemail\\.com|registrar-servers\\.com)$"
+      },
+      {
+        "name": "ImprovMX",
+        "mx": "improvmx\\.com$"
+      },
+      {
+        "name": "Forward Email",
+        "mx": "forwardemail\\.net$"
+      },
+      {
+        "name": "Mailgun",
+        "mx": "mailgun\\.org$"
+      },
+      {
+        "name": "Amazon SES",
+        "mx": "amazonaws\\.com$"
+      }
+    ],
+    "registrars": [
+      {
+        "pattern": "cloudflare",
+        "maps_to": "cloudflare"
+      },
+      {
+        "pattern": "godaddy|wild west domains",
+        "maps_to": "godaddy"
+      },
+      {
+        "pattern": "namecheap",
+        "maps_to": "namecheap"
+      },
+      {
+        "pattern": "squarespace",
+        "maps_to": "squarespace"
+      },
+      {
+        "pattern": "vercel",
+        "maps_to": "vercel"
+      }
+    ]
+  }
 }

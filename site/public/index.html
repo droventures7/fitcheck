@@ -1,173 +1,232 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fitcheck: see if your app fits on Cloudflare</title>
-<meta name="description" content="Pick your stack and instantly see what moves to Cloudflare cleanly, what needs changes, and what to keep where it is, with a step-by-step go-live checklist. Free, open source, rules only.">
+<title>fitcheck: will your app fit on Cloudflare?</title>
+<meta name="description" content="Enter your domain and see what moves to Cloudflare cleanly, what needs changes, and what to keep where it is, with a go-live checklist for your registrar. Free, open source, rules only.">
 <meta property="og:title" content="fitcheck">
-<meta property="og:description" content="See if your app fits on Cloudflare, and get the plan to move it.">
+<meta property="og:description" content="Will your app fit on Cloudflare? Check it from your domain in seconds.">
 <meta property="og:url" content="https://runfitcheck.dev">
-<meta name="theme-color" content="#0c0e0d">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c0e0d'/><path d='M8 17l5 5 11-12' stroke='%238be3b0' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23161618'/><path d='M9 17l5 5 10-12' stroke='%234ade80' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<script>try{var t=localStorage.getItem("fc-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="/fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/img/land-big-sky.webp" as="image">
 <link rel="stylesheet" href="/styles.css">
 <link rel="modulepreload" href="/engine.js">
 <link rel="preload" href="/rules.json" as="fetch" crossorigin>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <a class="logo" href="/">fit<span>check</span></a>
-    <nav>
-      <a href="#check">check</a>
-      <a href="#skill">skill</a>
-      <a class="gh-link" href="https://github.com/droventures7/fitcheck">github</a>
-    </nav>
-  </header>
+<a class="skip" href="#domain">Skip to the check</a>
+<main>
 
-  <main>
-    <div class="hero compact">
-      <p class="eyebrow">free · open source · rules, not ai</p>
-      <h1>See if your app fits on Cloudflare, and get the plan to move it.</h1>
-      <p class="lede">Scan a public GitHub repo or pick your stack. You'll get what moves cleanly, what needs changes, what to keep where it is, and a go-live checklist with the DNS steps for your registrar.</p>
-    </div>
-
-    <section class="tool" id="check" style="border-top:0">
-      <form class="scan" id="scan" autocomplete="off">
-        <label for="repo-input">Scan a public GitHub repo</label>
-        <div class="scan-row">
-          <input id="repo-input" name="repo" type="text" inputmode="url" spellcheck="false" placeholder="github.com/owner/repo" aria-describedby="scan-help">
-          <button class="btn primary" type="submit" id="scan-btn">Scan</button>
+  <!-- 1. Hero: one input -->
+  <section class="frame frame-hero" aria-labelledby="hero-title">
+    <img class="land" src="/img/land-big-sky.webp" alt="" fetchpriority="high" decoding="async" style="object-position:50% 40%">
+    <div class="window window-hero">
+      <div class="titlebar">
+        <a class="brand" href="/">fitcheck</a>
+        <div class="tb-actions">
+          <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch to light theme">
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          </button>
+          <a class="icon-btn" href="https://github.com/droventures7/fitcheck" aria-label="fitcheck on GitHub">
+            <svg viewBox="0 0 16 16" class="fill" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          </a>
         </div>
-        <p class="scan-help" id="scan-help">Reads package.json and config files from GitHub, then fills in the picker below. Results are cached by commit. We keep anonymous counts (framework, verdict), never repo names.</p>
-        <p class="scan-status" id="scan-status" role="status"></p>
-      </form>
-      <div class="or"><span>or pick your stack</span></div>
-      <div class="picker" id="picker" aria-label="Your stack">
-        <noscript><p class="empty">The stack picker needs JavaScript. The <a href="#skill">Claude Code skill</a> works without it.</p></noscript>
       </div>
-      <div class="result" id="result" aria-live="polite"></div>
-    </section>
 
-    <section id="skill">
-      <h2>Get the full plan written into your repo</h2>
-      <p class="sub">The picker works from what you tell it. The Claude Code skill reads your actual code: native modules, disk writes, Node-only APIs, env var names. Then it writes the plan into your project.</p>
-      <div class="skill">
-        <div>
-          <div class="install">
-            <div class="install-head">
-              <span>in claude code</span>
-              <button class="copy" type="button" data-copy="install">copy</button>
+      <div class="win-body hero">
+        <img class="mascot" src="/img/mascot.svg" width="120" height="72" alt="">
+        <h1 id="hero-title">Will your app fit on Cloudflare?</h1>
+
+        <form class="composer" id="check-form" autocomplete="off" novalidate>
+          <label class="sr-only" for="domain">Your app's domain</label>
+          <input id="domain" name="domain" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="yourapp.com" aria-describedby="hero-fine check-msg">
+          <div class="composer-row">
+            <div class="composer-tools">
+              <button type="button" class="icon-btn" id="example-btn" aria-label="Try an example domain" title="Try an example">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+              </button>
+              <a class="icon-btn" href="#repo-scan" aria-label="Scan a GitHub repo instead" title="Scan a GitHub repo instead">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-6 3-11 6.5"/></svg>
+              </a>
+              <a class="icon-btn" href="#skill" aria-label="Use the Claude Code skill" title="Use the Claude Code skill">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3M12 15h5"/></svg>
+              </a>
             </div>
+            <button type="submit" class="run" id="run-btn" aria-label="Run the check">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+          </div>
+        </form>
+        <p class="fine" id="hero-fine">We only look at what any browser can see. Your domain isn't stored.</p>
+        <p class="check-msg" id="check-msg" role="status"></p>
+
+        <div class="checks" id="checks" hidden>
+          <ul class="cards" id="cards" aria-label="What we found"></ul>
+          <div class="build-row" id="build-row" hidden>
+            <button type="button" class="btn primary" id="build-btn">Build my report</button>
+            <span class="build-hint" id="build-hint"></span>
+          </div>
+        </div>
+        <div id="report-out" class="report-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Go deeper -->
+  <section class="frame frame-alt" aria-labelledby="deeper-title">
+    <img class="land" src="/img/land-hay-hills.webp" alt="" loading="lazy" decoding="async" style="object-position:50% 70%">
+    <div class="window">
+      <div class="titlebar"><span class="brand">fitcheck <span class="crumb">/ go deeper</span></span></div>
+      <div class="win-body">
+        <h2 id="deeper-title">Go deeper</h2>
+        <p class="sub">The domain check only sees the outside. These read your code, or let you describe the whole stack.</p>
+
+        <div class="deep-grid">
+          <div class="deep-card" id="repo-scan">
+            <h3>Scan a public GitHub repo</h3>
+            <p class="muted">Reads <code>package.json</code> and config files through the GitHub API, then fills in the stack picker. Cached by commit. Repo names are never stored.</p>
+            <form class="inline-form" id="scan" autocomplete="off">
+              <label class="sr-only" for="repo-input">GitHub repo</label>
+              <input id="repo-input" name="repo" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="github.com/owner/repo">
+              <button class="btn" type="submit" id="scan-btn">Scan</button>
+            </form>
+            <p class="scan-status" id="scan-status" role="status"></p>
+          </div>
+
+          <div class="deep-card" id="skill">
+            <h3>Get the full plan written into your repo</h3>
+            <p class="muted">The Claude Code skill reads your actual code (native modules, disk writes, env var names) and writes <code>FIT-CHECK.md</code> and a draft <code>wrangler.fitcheck.jsonc</code>. It asks before every step.</p>
+            <div class="install">
+              <div class="install-head"><span>in claude code</span><button class="pill" type="button" data-copy="install">Copy</button></div>
 <pre id="install"><span class="p">&gt; </span>/plugin marketplace add droventures7/fitcheck
 <span class="p">&gt; </span>/plugin install fitcheck@fitcheck</pre>
+            </div>
+            <p class="muted small">Then, in your project: <code>/fitcheck:fitcheck</code> · <a href="https://github.com/droventures7/fitcheck#install">other ways to install</a></p>
           </div>
-          <p class="after">then, in your project: <code>/fitcheck:fitcheck</code> &nbsp;·&nbsp; <a href="https://github.com/droventures7/fitcheck#install">other ways to install</a></p>
         </div>
-        <ul>
-          <li>Writes <code style="font-family:var(--mono)">FIT-CHECK.md</code> with file paths for every finding.</li>
-          <li>Drafts <code style="font-family:var(--mono)">wrangler.fitcheck.jsonc</code>, which never overwrites your config.</li>
-          <li>Checks Cloudflare's current docs on every run.</li>
-          <li>Offers to do each next step, and waits for your yes.</li>
-        </ul>
-      </div>
-    </section>
 
-    <section id="report">
-      <h2>What the skill writes</h2>
-      <p class="sub">An excerpt from a real run of the skill on our <a href="https://github.com/droventures7/fitcheck/tree/main/examples/nextjs-vercel-supabase">Next.js + Supabase example app</a>, which is hosted on Vercel.</p>
-      <div class="report">
-        <div class="bar">FIT-CHECK.md</div>
-        <div class="body fade">
+        <details class="picker-details" id="picker-details">
+          <summary><span>Full stack picker</span><span class="muted small">describe every part yourself</span>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="picker" id="picker" aria-label="Your stack">
+            <noscript><p class="muted">The stack picker needs JavaScript. The Claude Code skill works without it.</p></noscript>
+          </div>
+          <div id="picker-report" class="report-out"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. What the skill writes -->
+  <section class="frame" aria-labelledby="sample-title">
+    <img class="land" src="/img/land-cloud-field.webp" alt="" loading="lazy" decoding="async">
+    <div class="window">
+      <div class="titlebar"><span class="brand">fitcheck <span class="crumb">/ FIT-CHECK.md</span></span></div>
+      <div class="win-body">
+        <h2 id="sample-title">What the skill writes</h2>
+        <p class="sub">An excerpt from a real run of the skill on our <a href="https://github.com/droventures7/fitcheck/tree/main/examples/nextjs-vercel-supabase">Next.js + Supabase example app</a>, which is hosted on Vercel.</p>
+        <div class="sample">
           <h3>Verdict: Fits with changes</h3>
           <p>A Next.js 15 notes app on Vercel. Supabase and Resend stay where they are. The app moves to Workers through vinext, Cloudflare's recommended way to run Next.js, which is still in beta. Most of the work is small. The biggest job is the upload route, because it uses <code>sharp</code>, which can't run on Workers.</p>
           <div class="tbl"><table>
-            <thead><tr><th></th><th>part of your app</th><th>on cloudflare</th><th>what to know</th></tr></thead>
+            <thead><tr><th scope="col"><span class="sr-only">Label</span></th><th scope="col">Part of your app</th><th scope="col">On Cloudflare</th><th scope="col">What to know</th></tr></thead>
             <tbody>
-              <tr><td>⚠️</td><td>Next.js 15 App Router</td><td>Workers via vinext (beta)</td><td>Run <code>npx vinext check</code> first. Small to set up.</td></tr>
-              <tr><td>✅</td><td>Supabase session <code>middleware.ts</code></td><td>vinext middleware</td><td>Supported. Supabase calls go over HTTPS.</td></tr>
-              <tr><td>⚠️</td><td><code>sharp</code> resize on upload</td><td>Replace</td><td>Native module. Medium.</td></tr>
-              <tr><td>⚠️</td><td>Vercel Cron (daily digest)</td><td>Cron Triggers</td><td>Workers don't read <code>vercel.json</code>. Small to medium.</td></tr>
-              <tr><td>🟦</td><td>Supabase Postgres + Auth</td><td>Keep Supabase</td><td>Moving would mean migrating your users. Add the new URLs to Supabase's redirect list.</td></tr>
-              <tr><td>🟦</td><td>Resend email</td><td>Keep Resend</td><td>It's an HTTPS API. Keep your email DNS records when you move.</td></tr>
+              <tr><td><span class="dot warn" role="img" aria-label="Needs changes"></span></td><td>Next.js 15 App Router</td><td>Workers via vinext (beta)</td><td>Run <code>npx vinext check</code> first. Small to set up.</td></tr>
+              <tr><td><span class="dot ok" role="img" aria-label="Moves cleanly"></span></td><td>Supabase session <code>middleware.ts</code></td><td>vinext middleware</td><td>Supported. Supabase calls go over HTTPS.</td></tr>
+              <tr><td><span class="dot warn" role="img" aria-label="Needs changes"></span></td><td><code>sharp</code> resize on upload</td><td>Replace</td><td>Native module. Medium.</td></tr>
+              <tr><td><span class="dot warn" role="img" aria-label="Needs changes"></span></td><td>Vercel Cron (daily digest)</td><td>Cron Triggers</td><td>Workers don't read <code>vercel.json</code>. Small to medium.</td></tr>
+              <tr><td><span class="dot keep" role="img" aria-label="Keep where it is"></span></td><td>Supabase Postgres + Auth</td><td>Keep Supabase</td><td>Moving would mean migrating your users. Add the new URLs to Supabase's redirect list.</td></tr>
+              <tr><td><span class="dot keep" role="img" aria-label="Keep where it is"></span></td><td>Resend email</td><td>Keep Resend</td><td>It's an HTTPS API. Keep your email DNS records when you move.</td></tr>
             </tbody>
           </table></div>
-          <h4>## go-live plan</h4>
-          <ol>
-            <li><strong>Check compatibility</strong> (Claude): <code>npx vinext check</code></li>
-            <li><strong>Install Wrangler in the project</strong> (Claude, changes <code>package.json</code>)</li>
-            <li><strong>Log in to Cloudflare</strong> (You, opens a browser)</li>
-            <li><strong>Fix the blockers</strong> (Claude, one at a time)</li>
-            <li><strong>Deploy to a <code>*.workers.dev</code> test URL</strong>, then move the domain</li>
-          </ol>
-        </div>
-        <div class="more"><a href="https://github.com/droventures7/fitcheck/blob/main/examples/sample-report.md">read the full report →</a></div>
-      </div>
-    </section>
-
-    <section id="labels">
-      <h2>Three labels, no hype</h2>
-      <p class="sub">Every part of your app gets exactly one. When fitcheck can't confirm something works, it says so.</p>
-      <div class="labels">
-        <div class="label ok">
-          <div class="ico">✅</div>
-          <h3>Moves cleanly</h3>
-          <p>Supported today, with config and env vars only.</p>
-          <div class="eg">static pages · Hono · Vite SPAs</div>
-        </div>
-        <div class="label warn">
-          <div class="ico">⚠️</div>
-          <h3>Needs changes</h3>
-          <p>What to change, and roughly how long: small, medium or large.</p>
-          <div class="eg">native modules · disk writes · cron</div>
-        </div>
-        <div class="label keep">
-          <div class="ico">🟦</div>
-          <h3>Keep where it is</h3>
-          <p>It works fine where it lives. Connect to it from Cloudflare instead of moving data.</p>
-          <div class="eg">Supabase · Clerk · Stripe · your Postgres</div>
+          <p class="more"><a href="https://github.com/droventures7/fitcheck/blob/main/examples/sample-report.md">Read the full report →</a></p>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section>
-      <h2>You stay in control</h2>
-      <p class="sub">Many of the developers I surveyed were wary of giving AI tools permissions on their infrastructure. So fitcheck reads first, and asks before every change.</p>
-      <ul class="safe">
-        <li>Verdicts come from published rules, not AI. <a href="https://github.com/droventures7/fitcheck/blob/main/skills/fitcheck/references/rules.json">Read them.</a></li>
-        <li>The skill reads env var names, never values.</li>
-        <li>Every Cloudflare target links to its docs.</li>
-        <li>No pricing claims. Links to pricing pages instead.</li>
-        <li>Deploys, DNS and edits need your yes, one step at a time.</li>
-        <li>Every plan includes a rollback plan.</li>
-      </ul>
-    </section>
+  <!-- 4. Labels -->
+  <section class="frame frame-alt" aria-labelledby="labels-title">
+    <img class="land" src="/img/land-green-hill.webp" alt="" loading="lazy" decoding="async">
+    <div class="window">
+      <div class="titlebar"><span class="brand">fitcheck <span class="crumb">/ labels</span></span></div>
+      <div class="win-body">
+        <h2 id="labels-title">Three labels, no hype</h2>
+        <p class="sub">Every part of your app gets exactly one. When fitcheck can't confirm something works, it says so.</p>
+        <div class="labels">
+          <div class="label ok"><span class="dot ok"></span><h3>Moves cleanly</h3><p>Supported today, with config and env vars only.</p><p class="eg">static pages · Hono · Vite SPAs</p></div>
+          <div class="label warn"><span class="dot warn"></span><h3>Needs changes</h3><p>What to change, and roughly how long: small, medium or large.</p><p class="eg">native modules · disk writes · cron</p></div>
+          <div class="label keep"><span class="dot keep"></span><h3>Keep where it is</h3><p>It works fine where it lives. Connect to it from Cloudflare instead of moving data.</p><p class="eg">Supabase · Clerk · Stripe · your Postgres</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <section>
-      <h2>Built from conversations with developers</h2>
-      <p class="sub">Before writing any code, I surveyed 8 developers and founders, mostly building with AI tools. Most host on Vercel or Netlify and use Cloudflare only for DNS. They described the dashboard as "a million options," DNS moves as slow and painful, and the last step (auth, backend, publishing) as where AI-built apps get stuck.</p>
-      <blockquote>
-        A skill that analyzes my current architecture and deploy setup, tells me how it could migrate to Cloudflare, and offers to do it for me.
-        <cite>— a founder I surveyed</cite>
-      </blockquote>
-      <p><a href="https://dustinohalloran.xyz/developers">Read the survey findings →</a></p>
-    </section>
+  <!-- 5. Control -->
+  <section class="frame" aria-labelledby="control-title">
+    <img class="land" src="/img/land-mountain-valley.webp" alt="" loading="lazy" decoding="async" style="object-position:50% 60%">
+    <div class="window">
+      <div class="titlebar"><span class="brand">fitcheck <span class="crumb">/ safety</span></span></div>
+      <div class="win-body">
+        <h2 id="control-title">You stay in control</h2>
+        <p class="sub">Many of the developers I surveyed were wary of giving AI tools permissions on their infrastructure. So fitcheck reads first, and asks before every change.</p>
+        <ul class="safe">
+          <li>Verdicts come from published rules, not AI. <a href="https://github.com/droventures7/fitcheck/blob/main/skills/fitcheck/references/rules.json">Read them.</a></li>
+          <li>The domain check only reads what any browser can see, and never stores your domain.</li>
+          <li>The skill reads env var names, never values.</li>
+          <li>Every Cloudflare target links to its docs. No pricing claims.</li>
+          <li>Deploys, DNS and edits need your yes, one step at a time.</li>
+          <li>Every plan includes a rollback plan.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
-    <section>
-      <h2>Open source</h2>
-      <p class="sub">MIT licensed. Read the rules and the skill, open an issue, or send a PR.</p>
-      <a class="gh" href="https://github.com/droventures7/fitcheck">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        droventures7/fitcheck
-      </a>
-    </section>
-  </main>
+  <!-- 6. Conversations -->
+  <section class="frame frame-alt" aria-labelledby="convo-title">
+    <img class="land" src="/img/land-big-sky.webp" alt="" loading="lazy" decoding="async" style="object-position:20% 80%">
+    <div class="window">
+      <div class="titlebar"><span class="brand">fitcheck <span class="crumb">/ why</span></span></div>
+      <div class="win-body">
+        <h2 id="convo-title">Built from conversations with developers</h2>
+        <p class="sub">Before writing any code, I surveyed 8 developers and founders, mostly building with AI tools. Most host on Vercel or Netlify and use Cloudflare only for DNS. They described the dashboard as "a million options," DNS moves as slow and painful, and the last step (auth, backend, publishing) as where AI-built apps get stuck.</p>
+        <blockquote>
+          A skill that analyzes my current architecture and deploy setup, tells me how it could migrate to Cloudflare, and offers to do it for me.
+          <cite>— a founder I surveyed</cite>
+        </blockquote>
+        <p><a href="https://dustinohalloran.xyz/developers">Read the survey findings →</a></p>
+      </div>
+    </div>
+  </section>
 
-  <footer>
-    <p>fitcheck is not affiliated with or endorsed by Cloudflare.</p>
-    <p>Built by <a href="https://dustinohalloran.xyz">Dustin O'Halloran</a>.</p>
-  </footer>
-</div>
+  <!-- 7. Open source + footer -->
+  <section class="frame" aria-labelledby="oss-title">
+    <img class="land" src="/img/land-hay-hills.webp" alt="" loading="lazy" decoding="async" style="object-position:80% 20%">
+    <div class="window">
+      <div class="titlebar"><span class="brand">fitcheck <span class="crumb">/ open source</span></span></div>
+      <div class="win-body">
+        <h2 id="oss-title">Open source</h2>
+        <p class="sub">MIT licensed. Read the rules and the skill, open an issue, or send a PR.</p>
+        <a class="card-link" href="https://github.com/droventures7/fitcheck">
+          <svg viewBox="0 0 16 16" class="fill" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span class="cl-text"><b>droventures7/fitcheck</b><span class="muted">The skill, the rules, and this site</span></span>
+          <svg class="chev-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+        <footer class="foot">
+          <p>fitcheck is not affiliated with or endorsed by Cloudflare.</p>
+          <p>Built by <a href="https://dustinohalloran.xyz">Dustin O'Halloran</a>. Fonts: Geist (SIL Open Font License).</p>
+        </footer>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@
 
 import rules from "../../skills/fitcheck/references/rules.json";
 import { detect, evaluate, toMarkdown } from "../public/engine.js";
+import { parseDomain, checkSite, checkDns, checkRegistrar, CheckError } from "./check.js";
 
 const GH_API = "https://api.github.com";
 const GH_RAW = "https://raw.githubusercontent.com";
@@ -37,10 +38,64 @@ export default {
       if (request.method !== "GET") return json({ error: { code: "method", message: "Use GET." } }, 405);
       return scan(url, request, env, ctx);
     }
+    if (url.pathname === "/api/check") {
+      if (request.method !== "GET") return json({ error: { code: "method", message: "Use GET." } }, 405);
+      return check(url, request, env, ctx);
+    }
     if (url.pathname.startsWith("/api/")) return json({ error: { code: "not_found", message: "Unknown endpoint." } }, 404);
     return env.ASSETS.fetch(request);
   },
 };
+
+// Domain check, one part per call (site | dns | registrar). Nothing about the domain is stored.
+async function check(url, request, env, ctx) {
+  const part = url.searchParams.get("part");
+  const run = { site: checkSite, dns: checkDns, registrar: checkRegistrar }[part];
+  if (!run) return json({ error: { code: "invalid", message: "Unknown check." } }, 400);
+  const started = Date.now();
+  try {
+    const host = parseDomain(url.searchParams.get("domain"));
+    if (env.CHECK_LIMITER) {
+      const ip = request.headers.get("cf-connecting-ip") || "unknown";
+      const { success } = await env.CHECK_LIMITER.limit({ key: ip });
+      if (!success) throw new CheckError("slow_down", 429, "Too many checks from your network. Wait a minute and try again.");
+    }
+    const result = await run(rules, host);
+    ctx.waitUntil(logCheck(env, part, "ok", result));
+    return json({ part, host, ms: Date.now() - started, ...result });
+  } catch (err) {
+    if (err instanceof CheckError) {
+      ctx.waitUntil(logCheck(env, part, err.code, null));
+      return json({ part, error: { code: err.code, message: err.message } }, err.status, err.code === "slow_down" ? { "retry-after": "60" } : {});
+    }
+    console.error("check failed", part, err && err.stack);
+    ctx.waitUntil(logCheck(env, part, "error", null));
+    return json({ part, error: { code: "error", message: "That check failed unexpectedly. Try again, or pick this part yourself." } }, 502);
+  }
+}
+
+// Anonymous daily counts for domain checks: provider names and outcomes only, never the domain.
+async function logCheck(env, part, outcome, r) {
+  if (!env.DB) return;
+  const metrics = [[`check_${part}`, outcome]];
+  if (part === "site") metrics.push(["checks", "domain"]);
+  if (r && part === "site") metrics.push(["d_host", r.hosting.maps_to || (r.hosting.proxied ? "cf-proxied" : "unknown")], ["d_framework", r.framework.maps_to || "unknown"]);
+  if (r && part === "dns") metrics.push(["d_dns", r.dns.value || "unknown"], ["d_email", r.email.value || "unknown"]);
+  if (r && part === "registrar") metrics.push(["d_registrar", r.registrar.maps_to || "unknown"]);
+  await writeCounts(env, metrics);
+}
+
+async function writeCounts(env, metrics) {
+  const day = new Date().toISOString().slice(0, 10);
+  const stmt = env.DB.prepare(
+    "INSERT INTO daily_counts (day, metric, value, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, metric, value) DO UPDATE SET n = n + 1"
+  );
+  try {
+    await env.DB.batch(metrics.map(([m, v]) => stmt.bind(day, m, String(v).slice(0, 60))));
+  } catch (e) {
+    console.error("count logging failed", e && e.message);
+  }
+}
 
 async function scan(url, request, env, ctx) {
   const parsed = parseRepo(url.searchParams.get("repo") || "");

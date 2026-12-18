@@ -2,9 +2,9 @@
 
 **See if your app fits on Cloudflare, and get the plan to move it.**
 
-**Try it at [runfitcheck.dev](https://runfitcheck.dev):** paste a public GitHub repo, or pick your framework, host, database, auth, storage, jobs and registrar, and get a fit report and go-live checklist instantly, including the DNS steps for your registrar. It uses published rules (no AI), and you can download the result as `FIT-CHECK.md`.
+**Try it at [runfitcheck.dev](https://runfitcheck.dev):** type your app's domain. A small Worker looks at what any browser can see: response headers and HTML (hosting, framework, services in the page), DNS (nameservers and email), and RDAP (registrar). Every finding shows its evidence, and anything that isn't visible from outside (database, auth, storage, background jobs) is left for you to pick, never guessed. Confirm or change each card, then build a fit report with a map of your app's parts to Cloudflare, a go-live checklist with your registrar's DNS steps, and a `FIT-CHECK.md` download. Rules only, no AI. Your domain isn't stored: only anonymous counts (like "hosted on Vercel") are kept.
 
-The repo scan reads `package.json` and a few config files (`vercel.json`, `netlify.toml`, Astro config, Wrangler config, and variable *names* from `.env.example`) through the GitHub API, then fills in the picker so you can correct anything it got wrong. Results are cached by commit. The only thing stored about scans is anonymous daily counts (framework, verdict, number of blockers): no repo names, no IPs. Private repo? Use the skill.
+Want more than the outside view? Under **Go deeper** you can scan a public GitHub repo (reads `package.json` and config files, cached by commit, repo names never stored) or describe every part in the full stack picker. Private repo? Use the skill.
 
 **Go deeper with the [Claude Code](https://code.claude.com) skill.** Run it inside your project and it reads your actual code, then writes a plain-English report on what moves to Cloudflare cleanly, what needs changes, and what should stay where it is, plus a step-by-step go-live plan. It only reads. It doesn't deploy, touch DNS or edit your code unless you say yes to that specific step.
 
@@ -147,7 +147,8 @@ skills/fitcheck/      the skill
   references/         rules.json (shared by the skill and the site), mapping.md, blockers.md
   templates/          FIT-CHECK.md report template
 examples/             three small test apps + sample-report.md
-site/                 runfitcheck.dev on Cloudflare Workers (picker + repo scan; engine in site/public/engine.js, API in site/src/worker.js)
+site/                 runfitcheck.dev on Cloudflare Workers (domain check, repo scan, picker; engine in site/public/engine.js, API in site/src/)
+assets/landscapes/    original background photos; site/scripts/dither.mjs turns them into the dithered images
 ```
 
 ## License
