@@ -75,6 +75,36 @@ function isPrivateIp(ip) {
   );
 }
 
+function ipv4ToInt(ip) {
+  return ip.split(".").reduce((n, o) => (n << 8) + Number(o), 0) >>> 0;
+}
+function inV4(ip, cidr) {
+  const [base, bits] = cidr.split("/");
+  const mask = bits === "0" ? 0 : (~0 << (32 - Number(bits))) >>> 0;
+  return (ipv4ToInt(ip) & mask) === (ipv4ToInt(base) & mask);
+}
+function expandV6(ip) {
+  const [head, tail = ""] = ip.toLowerCase().split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...h, ...Array(8 - h.length - t.length).fill("0"), ...t] : h;
+  return groups.map((g) => parseInt(g || "0", 16));
+}
+function inV6(ip, cidr) {
+  const [base, bits] = cidr.split("/");
+  const a = expandV6(ip), b = expandV6(base);
+  let left = Number(bits);
+  for (let i = 0; i < 8 && left > 0; i++, left -= 16) {
+    const m = left >= 16 ? 0xffff : (0xffff << (16 - left)) & 0xffff;
+    if ((a[i] & m) !== (b[i] & m)) return false;
+  }
+  return true;
+}
+export function isCloudflareIp(rules, ip) {
+  const c = rules.outside.cloudflare_proxy;
+  return ip.includes(":") ? c.ipv6.some((r) => inV6(ip, r)) : c.ipv4.some((r) => inV4(ip, r));
+}
+
 // ---------- DNS over HTTPS ----------
 
 async function doh(name, type) {
@@ -146,12 +176,14 @@ async function fetchHomepage(host) {
   const deadline = Date.now() + SITE_TIMEOUT_MS;
   let url = `https://${host}/`;
   const hops = [];
+  let firstIps = [];
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     const u = new URL(url);
     if (!["http:", "https:"].includes(u.protocol)) throw new CheckError("blocked", 422, "The site redirected somewhere fitcheck won't follow.");
     if (u.port && !["80", "443"].includes(u.port)) throw new CheckError("blocked", 422, "The site redirected to a non-standard port, so fitcheck stopped.");
     const h = parseDomain(u.hostname);
-    await assertPublicHost(h);
+    const ips = await assertPublicHost(h);
+    if (i === 0) firstIps = ips;
     const left = deadline - Date.now();
     if (left <= 0) throw new CheckError("timeout", 504, `${host} took longer than ${SITE_TIMEOUT_MS / 1000} seconds to respond.`);
     let res;
@@ -192,7 +224,11 @@ async function fetchHomepage(host) {
     }
     const headers = {};
     res.headers.forEach((v, k) => (headers[k.toLowerCase()] = v));
-    return { status: res.status, finalUrl: url, hops, headers, html: html.slice(0, MAX_HTML) };
+    // A Worker's own fetches come back with Cloudflare headers added, so drop them (proxying is detected from DNS).
+    delete headers["cf-ray"];
+    delete headers["cf-cache-status"];
+    if (/^cloudflare$/i.test(headers.server || "")) delete headers.server;
+    return { status: res.status, finalUrl: url, hops, headers, ips: firstIps, html: html.slice(0, MAX_HTML) };
   }
   throw new CheckError("unreachable", 502, `${host} redirected more than ${MAX_REDIRECTS} times, so fitcheck stopped.`);
 }
@@ -206,7 +242,7 @@ export async function checkSite(rules, host) {
   if (page.status === 403 && headers["cf-mitigated"]) {
     notes.push("Cloudflare's bot protection on this site blocked fitcheck from reading the page, so only the headers were checked.");
   } else if (page.status >= 400) {
-    notes.push(`The homepage answered with HTTP ${page.status}, so there was little to read.`);
+    notes.push(`The homepage answered fitcheck with HTTP ${page.status}, so there was little to read. What's shown comes from DNS and any headers.`);
   }
 
   // Hosting
@@ -223,7 +259,8 @@ export async function checkSite(rules, host) {
       break;
     }
   }
-  const cfEv = matchHeaders(o.cloudflare_proxy.headers, headers);
+  const cfIp = (page.ips || []).find((ip) => isCloudflareIp(rules, ip));
+  const cfEv = cfIp ? [`${host} resolves to ${cfIp}, a Cloudflare address`] : [];
   if (cfEv.length) {
     if (hosting.status === "found") {
       hosting.evidence.push(...cfEv);
