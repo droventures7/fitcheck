@@ -88,7 +88,8 @@ svg.fill { fill: currentColor; }
 /* ---------- hero ---------- */
 .hero { display: flex; flex-direction: column; align-items: center; padding-top: 64px; padding-bottom: 56px; }
 .mascot { width: 120px; height: 72px; image-rendering: pixelated; margin-bottom: 18px; }
-.hero h1 { font-size: 30px; line-height: 1.2; text-align: center; margin-bottom: 28px; }
+.hero h1 { font-size: 30px; line-height: 1.2; text-align: center; margin-bottom: 10px; }
+.hero-sub { margin: 0 0 24px; font-size: 16px; color: var(--muted); text-align: center; }
 .composer { width: 100%; max-width: 580px; display: flex; align-items: center; gap: 10px; background: var(--win-2); border: 1px solid var(--line-2); border-radius: 18px; padding: 10px 10px 10px 20px; transition: border-color .15s, box-shadow .15s; }
 .composer:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .composer input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: 17px/1.4 var(--sans); padding: 8px 0; }
